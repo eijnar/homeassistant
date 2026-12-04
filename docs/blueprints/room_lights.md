@@ -62,6 +62,7 @@ Each mode's brightness comes from, in order:
 
 Leave a mode's helper empty to give one room its own level for that mode (e.g. Hallen nere keeps
 Kväll at 100 %). A missing or unavailable helper falls back to the fixed value.
+
 An optional lux sensor stops the lights turning on when it's bright enough; an unavailable lux
 sensor never blocks.
 
