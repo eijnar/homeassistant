@@ -1,0 +1,403 @@
+blueprint:
+  name: "Room lights - door / motion / wasp-in-a-box + manual override v1.0.0"
+  description: >
+    Automatic lights for a room with any combination of door sensors and motion/presence sensors.
+
+    - Door only: door opens -> on, door closes -> off.
+    - Motion only: motion -> on, no motion for the off delay -> off.
+    - Door + motion ("wasp in a box"): after the door closes, motion inside means someone is in
+      the room and the lights stay on until the door opens again, however still they sit.
+      No motion shortly after closing -> room empty -> off.
+    - Door left open: after the timeout, notify (optional) and turn off once the room is empty.
+
+    Never overrides: lights are only turned on if they are off. A manual change (button, app,
+    dashboard) pauses motion-based turn-off for the manual hold time.
+    Brightness follows the house mode (Morgon/Dag/Kväll/Natt) and night mode.
+  domain: automation
+
+  input:
+    lights:
+      name: Lights
+      selector:
+        entity:
+          domain: light
+          multiple: true
+
+    door_sensors:
+      name: Door sensors (optional)
+      description: "on = open. Leave empty for a motion-only room."
+      default: []
+      selector:
+        entity:
+          domain: binary_sensor
+          multiple: true
+
+    motion_sensors:
+      name: Motion / presence sensors (optional)
+      description: "PIR or mmWave. Leave empty for a door-only room."
+      default: []
+      selector:
+        entity:
+          domain: binary_sensor
+          multiple: true
+
+    motion_off_delay:
+      name: Motion off delay
+      description: "No motion for this long (door open or no door) -> off."
+      default: 120
+      selector:
+        number:
+          min: 0
+          max: 1800
+          step: 5
+          unit_of_measurement: s
+
+    wasp_window:
+      name: Occupancy check after door closes
+      description: >
+        Door + motion rooms: after the door closes (and any motion from walking out has cleared),
+        motion within this window means someone is inside.
+      default: 30
+      selector:
+        number:
+          min: 5
+          max: 300
+          step: 5
+          unit_of_measurement: s
+
+    door_open_timeout:
+      name: Door left open timeout
+      default: 15
+      selector:
+        number:
+          min: 1
+          max: 240
+          step: 1
+          unit_of_measurement: min
+
+    notify_service:
+      name: Notify service (optional)
+      description: "e.g. script.notify_household_when_home or notify.mobile_app_x. Empty disables."
+      default: ""
+      selector:
+        text:
+
+    notify_message:
+      name: Door left open message
+      default: "The door is still open and the room is empty. Lights were turned off."
+      selector:
+        text:
+
+    house_mode:
+      name: House mode (optional)
+      description: "input_select with Morgon/Dag/Kväll/Natt, e.g. input_select.hemmalage."
+      default: ""
+      selector:
+        entity:
+          domain: input_select
+
+    night_mode:
+      name: Night mode toggle (optional)
+      description: "When on, the Natt brightness is used."
+      default: ""
+      selector:
+        entity:
+          domain: input_boolean
+
+    brightness_morgon:
+      name: Brightness Morgon
+      default: 70
+      selector:
+        number:
+          min: 1
+          max: 100
+          unit_of_measurement: "%"
+    brightness_dag:
+      name: Brightness Dag (also used without a house mode)
+      default: 100
+      selector:
+        number:
+          min: 1
+          max: 100
+          unit_of_measurement: "%"
+    brightness_kvall:
+      name: Brightness Kväll
+      default: 60
+      selector:
+        number:
+          min: 1
+          max: 100
+          unit_of_measurement: "%"
+    brightness_natt:
+      name: Brightness Natt / night mode
+      default: 10
+      selector:
+        number:
+          min: 1
+          max: 100
+          unit_of_measurement: "%"
+
+    lux_sensor:
+      name: Light level sensor (optional)
+      description: "Only turn on when the light level is below the threshold."
+      default: ""
+      selector:
+        entity:
+          domain: sensor
+          device_class: illuminance
+
+    lux_threshold:
+      name: Light level threshold
+      default: 30
+      selector:
+        number:
+          min: 0
+          max: 2000
+          unit_of_measurement: lx
+
+    manual_hold:
+      name: Manual hold
+      description: >
+        After the lights are changed by hand, motion-based turn-off is paused this long.
+        0 disables. Door-based turn-off still happens.
+      default: 20
+      selector:
+        number:
+          min: 0
+          max: 240
+          unit_of_measurement: min
+
+    transition_on:
+      name: Transition on
+      default: 1
+      selector:
+        number:
+          min: 0
+          max: 10
+          step: 0.5
+          unit_of_measurement: s
+
+    transition_off:
+      name: Transition off
+      default: 2
+      selector:
+        number:
+          min: 0
+          max: 30
+          step: 0.5
+          unit_of_measurement: s
+
+mode: restart
+max_exceeded: silent
+
+triggers:
+  - trigger: state
+    entity_id: !input door_sensors
+    from: "off"
+    to: "on"
+    id: door_opened
+
+  - trigger: state
+    entity_id: !input door_sensors
+    from: "on"
+    to: "off"
+    id: door_closed
+
+  - trigger: state
+    entity_id: !input door_sensors
+    to: "on"
+    for:
+      minutes: !input door_open_timeout
+    id: door_left_open
+
+  - trigger: state
+    entity_id: !input motion_sensors
+    from: "off"
+    to: "on"
+    id: motion_on
+
+  - trigger: state
+    entity_id: !input motion_sensors
+    from: "on"
+    to: "off"
+    for:
+      seconds: !input motion_off_delay
+    id: motion_clear
+
+  # Once a minute: turn off when the room has been empty long enough but motion_clear was
+  # skipped (manual hold active) or missed (e.g. HA restart). Gated below, so it rarely runs.
+  - trigger: time_pattern
+    minutes: "/1"
+    id: periodic
+
+variables:
+  lights: !input lights
+  doors: !input door_sensors
+  motions: !input motion_sensors
+  wasp_window: !input wasp_window
+  notify_service: !input notify_service
+  notify_message: !input notify_message
+  house_mode: !input house_mode
+  night_mode: !input night_mode
+  b_morgon: !input brightness_morgon
+  b_dag: !input brightness_dag
+  b_kvall: !input brightness_kvall
+  b_natt: !input brightness_natt
+  lux_sensor: !input lux_sensor
+  lux_threshold: !input lux_threshold
+  manual_hold: !input manual_hold
+  motion_off_delay: !input motion_off_delay
+  transition_on: !input transition_on
+  transition_off: !input transition_off
+
+  has_door: "{{ doors | count > 0 }}"
+  has_motion: "{{ motions | count > 0 }}"
+  door_open: "{{ doors | select('is_state', 'on') | list | count > 0 }}"
+  motion_now: "{{ motions | select('is_state', 'on') | list | count > 0 }}"
+  lights_on: "{{ lights | select('is_state', 'on') | list | count > 0 }}"
+  # Every motion sensor 'off' for at least the off delay (unavailable = not quiet).
+  motion_quiet: >-
+    {% set ns = namespace(ok=(motions | count > 0)) %}
+    {% for m in motions %}
+      {% set s = states[m] %}
+      {% if s is none or s.state != 'off'
+            or (now() - s.last_changed).total_seconds() < (motion_off_delay | int(0)) %}
+        {% set ns.ok = false %}
+      {% endif %}
+    {% endfor %}
+    {{ ns.ok }}
+
+  # A light changed by someone else within the hold time: no parent context (button, app,
+  # dashboard) and not within 20 s after this automation's previous run (light groups lose the
+  # parent context, so our own changes are recognised by timing as well).
+  manual_active: >-
+    {% set lt_raw = this.attributes.get('last_triggered') if this is defined else none %}
+    {% set lt = as_datetime(lt_raw | string, none) if lt_raw else none %}
+    {% set ns = namespace(x=false) %}
+    {% for l in lights %}
+      {% set s = states[l] %}
+      {% if (manual_hold | int(0)) > 0 and s is not none and s.state == 'on'
+            and s.context.parent_id is none
+            and (now() - s.last_updated).total_seconds() <= (manual_hold | int(0)) * 60 %}
+        {% set ours = lt is not none
+             and 0 <= (s.last_updated - lt).total_seconds() <= 20 %}
+        {% if not ours %}
+          {% set ns.x = true %}
+        {% endif %}
+      {% endif %}
+    {% endfor %}
+    {{ ns.x }}
+
+  dark_enough: >-
+    {% if lux_sensor in ['', none] %}
+      true
+    {% else %}
+      {% set v = states(lux_sensor) %}
+      {{ not is_number(v) or (v | float) < (lux_threshold | float) }}
+    {% endif %}
+
+  brightness: >-
+    {% if night_mode not in ['', none] and is_state(night_mode, 'on') %}
+      {% set m = 'Natt' %}
+    {% elif house_mode not in ['', none] %}
+      {% set m = states(house_mode) %}
+    {% else %}
+      {% set m = 'Dag' %}
+    {% endif %}
+    {{ {'Morgon': b_morgon, 'Dag': b_dag, 'Kväll': b_kvall, 'Natt': b_natt}.get(m, b_dag) | int }}
+
+# Gate per trigger, so triggers that should do nothing don't restart (cancel) a running check.
+conditions:
+  - condition: template
+    value_template: >-
+      {% set t = trigger.id %}
+      {% if t == 'motion_clear' %}
+        {{ lights_on and not motion_now and (not has_door or door_open) and not manual_active }}
+      {% elif t == 'periodic' %}
+        {{ has_motion and lights_on and motion_quiet and (not has_door or door_open)
+           and not manual_active }}
+      {% elif t == 'door_left_open' %}
+        {{ lights_on and door_open }}
+      {% else %}
+        true
+      {% endif %}
+
+actions:
+  - choose:
+      # Door opened / motion detected: turn on if off (never override a set level).
+      - conditions: "{{ trigger.id in ['door_opened', 'motion_on'] }}"
+        sequence:
+          - if: "{{ not lights_on and dark_enough }}"
+            then:
+              - action: light.turn_on
+                target:
+                  entity_id: "{{ lights }}"
+                data:
+                  brightness_pct: "{{ brightness }}"
+                  transition: "{{ transition_on }}"
+
+      # Door closed.
+      - conditions: "{{ trigger.id == 'door_closed' }}"
+        sequence:
+          - if: "{{ not has_motion }}"
+            then:
+              # Door-only room: closing the door means leaving.
+              - action: light.turn_off
+                target:
+                  entity_id: "{{ lights }}"
+                data:
+                  transition: "{{ transition_off }}"
+            else:
+              # Wasp in a box. Motion still on from walking out? Wait for it to clear first.
+              # If it never clears, someone is moving inside: keep the lights on.
+              - if: "{{ motion_now }}"
+                then:
+                  - wait_template: "{{ motions | select('is_state', 'on') | list | count == 0 }}"
+                    timeout: "00:10:00"
+                    continue_on_timeout: true
+                  - condition: template
+                    value_template: "{{ wait.completed }}"
+              # New motion within the window -> occupied (the motion_on trigger restarts this
+              # run and keeps the lights on until the door opens).
+              - wait_for_trigger:
+                  - trigger: state
+                    entity_id: !input motion_sensors
+                    from: "off"
+                    to: "on"
+                timeout:
+                  seconds: "{{ wasp_window }}"
+                continue_on_timeout: true
+              - condition: template
+                value_template: "{{ wait.trigger is none }}"
+              - action: light.turn_off
+                target:
+                  entity_id: "{{ lights }}"
+                data:
+                  transition: "{{ transition_off }}"
+
+      # Door left open past the timeout.
+      - conditions: "{{ trigger.id == 'door_left_open' }}"
+        sequence:
+          # Someone is still there: motion_clear turns off later.
+          - condition: template
+            value_template: "{{ not motion_now }}"
+          - if: "{{ notify_service | length > 0 }}"
+            then:
+              - action: "{{ notify_service }}"
+                data:
+                  message: "{{ notify_message }}"
+                continue_on_error: true
+          - action: light.turn_off
+            target:
+              entity_id: "{{ lights }}"
+            data:
+              transition: "{{ transition_off }}"
+
+      # Room empty (door open or no door), or the periodic safety-net check.
+      - conditions: "{{ trigger.id in ['motion_clear', 'periodic'] }}"
+        sequence:
+          - action: light.turn_off
+            target:
+              entity_id: "{{ lights }}"
+            data:
+              transition: "{{ transition_off }}"
