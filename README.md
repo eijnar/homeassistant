@@ -24,6 +24,7 @@ Then create an automation from the blueprint and fill in the inputs described in
 ## Setup
 
 - [Connecting Claude Code to Home Assistant (MCP)](docs/mcp-setup.md)
+- [Presence, guests and house modes](docs/presence-and-modes.md): the global helpers every automation reads
 
 ## Contributing
 

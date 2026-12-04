@@ -34,6 +34,11 @@ A fresh clone needs `git config fetch.prune true` set again (it is per clone, no
 
 - Bump the version in the blueprint `name` when changing its behaviour.
 - Never commit tokens, URLs with credentials, or other secrets.
+- Presence: use `binary_sensor.huset_ar_besatt` (residents + guests) for "is anyone home". Never
+  list `person.*` entities in blueprints or automations; people are managed only in
+  *Settings → People*. Guest rooms are marked with the `guest` label. See
+  [`docs/presence-and-modes.md`](docs/presence-and-modes.md), and keep it updated when the
+  global helpers, their templates or the automations that write them change.
 - The live HA instance is reachable via the `home-assistant` MCP server (see
   `docs/mcp-setup.md`). Use it to check entities, labels, helpers and logs. Ask before calling
   actions that change state.
