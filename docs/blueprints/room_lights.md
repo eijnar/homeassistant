@@ -87,22 +87,8 @@ sensor never blocks.
 
 ## Migration from the current automations
 
-Each room is one automation from this blueprint. Unless stated, use **House mode**
-`input_select.hemmalage`, **Night mode** `input_boolean.nattlage`, the four global brightness
-helpers (`input_number.ljusstyrka_morgon`, `_dag`, `_kvall`, `_natt`) and the defaults. After a
-room works, delete its old automation(s).
-
-| Room | Lights | Door | Motion | Room-specific settings | Replaces |
-|---|---|---|---|---|---|
-| Garderoben | `light.lampa_garderoben_taklampa` | `binary_sensor.sensor_garderoben_dorrsensor_contact` | — | transition on 0; notify `script.notify_household_when_home`, "Garderobsdörren på övervåningen är fortfarande öppen." | *Garderoben belysning* |
-| Pannrummet | `light.lampa_pannrummet_taket` | `binary_sensor.sensor_pannrummet_dorrsensor_contact` | `binary_sensor.sensor_pannrummet_rorelsevakt_dorren_occupancy` | motion off delay 90; transition on 0; notify as above, "Pannrumsdörren fortfarande öppen!" | *Pannrummet belysning* |
-| Fermenteringsrummet | `light.lampa_fermenteringsrummet_taklampa` | `binary_sensor.sensor_fermenteringsrummet_dorrsensor_contact` | — | transition on 0; notify `script.notify_household_when_home` (was missing), "Fermenteringsrumsdörren är öppen, stäng den tack." | *Fermenteringsrummet taklampa* |
-| Serverrummet | `light.lampa_serverrummet_taklampa_rack` | `binary_sensor.sensor_serverrummet_dorrsensor_dorren_contact` | `binary_sensor.sensor_serverrummet_rorelsevakt_serverrack_occupancy` (fix the PIR first) | notify (was missing), "Serverrumsdörren är öppen, stäng den gärna!" | *Serverrummet taklampa* |
-| Toaletten nere | `light.lampa_toeletten_nere_taklampa` | add when the door sensor is installed | `binary_sensor.sensor_toaletten_nere_rorelsevakt_occupancy` | until the door sensor exists: motion off delay 300 | *Toaletten nere Auto belysning* |
-| Tvättstugan | `light.lampa_tvattstugan_taklampa` | — | `binary_sensor.presence_sensor_1_presence` (mmWave) | motion off delay 30 | *Tvättstugan taklampa TEST* |
-| Gillestugan | `light.lampor_gillestuga_tak` | `binary_sensor.gillestugan_dorr_dorr` | — (sensors planned) | Dag: no helper, fixed 80 % | *Dörrsensor Gillestugan* |
-| Relax | `light.lampa_relaxen_taklampa` | `binary_sensor.relax_dorrsensor_dorr` | — | Dag: no helper, fixed 85 % | *Dörrsensor Relax* |
-| Hallen nere | `light.lampor_hallen_nere_tak` | — | `binary_sensor.sensor_hallen_nere_rorelsevakt_trappen_occupancy`, `binary_sensor.sensor_hallen_nere_rorelsevakt_gillestugan_occupancy` | Kväll: no helper, fixed 100 % (dimming should follow Nattläge only); motion off delay 120; manual hold 20; transition off 10 | *Hallen Nere automatiska lampor*, *Hallen nere - manuell ljusstyrka pausar rörelse* (and `timer.hallen_nere_manuell_paus` can be deleted) |
+See [Migrating rooms to Room lights](../room-lights-migration.md): order, ready-to-paste YAML per
+room, what changes, tests, and cleanup afterwards.
 
 Door-only rooms (Gillestugan, Relax): closing the door from inside turns the light off, as before.
 Press the room's button to turn it back on; the light then stays on until the door is opened and
