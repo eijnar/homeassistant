@@ -52,6 +52,12 @@ the defaults when turning the room on, so those changes have no visible effect.
 | Default variant | number (1–10) | Variant used when the room is (re)started. Default `1`. |
 | Scene transition | seconds | Passed to `scene.turn_on`. Default `0.4`. |
 
+## Related
+
+- [Hallway welcome lights](hallway_welcome_lights.md) uses the same helpers and scene logic
+  (`default_mode`, `scenes_by_mode`) to turn the room on at arrival/sunset. Keep the two
+  blueprints' templates in sync.
+
 ## Dependencies
 
 - Zigbee2MQTT with MQTT device triggers enabled.
