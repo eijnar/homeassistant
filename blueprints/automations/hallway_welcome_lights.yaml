@@ -1,16 +1,15 @@
 blueprint:
-  name: "Hallway welcome lights - arrival, sunset, night + morning (Area + Labels) v0.3.0"
+  name: "Hallway welcome lights - arrival, sunset + morning (Area + Labels) v0.4.0"
   description: >
-    Keeps a room (a critical path, e.g. the main hallway) lit while it's dark and the house is
-    occupied. Occupancy comes from one sensor (residents + guests).
+    Keeps a room (a critical path, e.g. the main hallway) lit while it's dark, the house is
+    occupied and night mode is off. Occupancy comes from one sensor (residents + guests).
 
     - House becomes occupied after dark, or sunset while occupied: the current mode's scene, if
-      the room is off and night mode is off.
-    - Global mode becomes Natt (Nattläge): the Natt scene, after a short delay so the house's
-      all-off has run first.
+      the room is off.
     - Global mode leaves Natt while dark (Nattläge off): the new mode's scene (e.g. Morgon).
     - Global mode changes otherwise while dark (e.g. Kväll -> Morgon at Morgon från): the new
       scene, only if the room is off.
+    - Natt / night mode: nothing. The house's all-off turns the room off; only night lights stay on.
 
     Uses the same mode/variant scene logic as "Hue Remote V2": the room mode is reset to the
     default from the global mode helper (Morgon/Kväll -> Twilight), the variant to the default,
@@ -71,19 +70,6 @@ blueprint:
         entity:
           domain: input_boolean
 
-    night_delay:
-      name: "Delay before the Natt scene (seconds)"
-      description: >
-        When the global mode becomes Natt, wait this long before applying the Natt scene, so the
-        house's all-off (e.g. script.lampor run by "Lampor - Nattläge") has finished first.
-      default: 10
-      selector:
-        number:
-          min: 0
-          max: 60
-          step: 1
-          unit_of_measurement: s
-
     sunset_offset:
       name: "Sunset offset"
       description: "Shift the sunset trigger, e.g. -00:15:00 for 15 minutes before sunset."
@@ -131,7 +117,6 @@ variables:
   default_variant: !input default_variant
   night_mode: !input night_mode
   transition: !input transition
-  night_delay: !input night_delay
 
   from_mode: "{{ trigger.from_state.state if trigger.id == 'mode_change' else '' }}"
   to_mode: "{{ trigger.to_state.state if trigger.id == 'mode_change' else '' }}"
@@ -176,20 +161,15 @@ condition:
       {% elif trigger.id == 'sunset' %}
         {{ anyone_home and not any_lights_on and not night_on }}
       {% elif trigger.id == 'mode_change' %}
-        {# Natt: always (the house is going to sleep). Leaving Natt in the dark: always (people
-           are up). Other mode changes in the dark: only if the room is off (never override). #}
-        {{ anyone_home and (to_mode == 'Natt'
-             or (dark and (from_mode == 'Natt' or not any_lights_on))) }}
+        {# Never to Natt (the house's all-off handles night). Leaving Natt in the dark: always
+           (people are up). Other mode changes in the dark: only if the room is off. #}
+        {{ anyone_home and dark and to_mode != 'Natt' and not night_on
+           and (from_mode == 'Natt' or not any_lights_on) }}
       {% else %}
         false
       {% endif %}
 
 action:
-  - if: "{{ trigger.id == 'mode_change' and to_mode == 'Natt' and night_delay | int(0) > 0 }}"
-    then:
-      - delay:
-          seconds: "{{ night_delay | int(0) }}"
-
   - service: input_select.select_option
     target:
       entity_id: "{{ mode_helper }}"

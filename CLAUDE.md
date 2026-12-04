@@ -39,6 +39,10 @@ A fresh clone needs `git config fetch.prune true` set again (it is per clone, no
   *Settings → People*. Guest rooms are marked with the `guest` label. See
   [`docs/presence-and-modes.md`](docs/presence-and-modes.md), and keep it updated when the
   global helpers, their templates or the automations that write them change.
+- Scenes decide how lights look, automations decide when: automations apply scenes rather than
+  setting levels themselves (exception: Room lights' global brightness helpers). Keep each light in
+  one "turn on" automation; `scene.kvallsbelysning_inne` is mood lights only. See
+  [`docs/presence-and-modes.md`](docs/presence-and-modes.md#scenes-and-automations).
 - The live HA instance is reachable via the `home-assistant` MCP server (see
   `docs/mcp-setup.md`). Use it to check entities, labels, helpers and logs. Ask before calling
   actions that change state.
