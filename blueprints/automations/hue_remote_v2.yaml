@@ -106,6 +106,7 @@ variables:
     {% set lights = area_entities(area_id) | select('match', '^light\\.') | list %}
     {{ (expand(lights) | selectattr('state','eq','on') | list | count) > 0 }}
 
+  # Keep default_mode and scenes_by_mode in sync with hallway_welcome_lights.yaml.
   # Room modes are Dag / Twilight / Natt. Default comes from the global input_select,
   # where Morgon and Kväll both map to Twilight.
   default_mode: >-

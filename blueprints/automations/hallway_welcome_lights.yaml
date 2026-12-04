@@ -1,0 +1,190 @@
+blueprint:
+  name: "Hallway welcome lights - arrival + sunset (Area + Labels) v0.1.0"
+  description: >
+    Turns on a room's lights when someone arrives home after dark, and at sunset when someone
+    is home. Uses the same mode/variant scene logic as "Hue Remote V2": the room mode is reset
+    to the default from the global mode helper (Morgon/Kväll -> Twilight), the variant to the
+    default, and the matching labelled scene is applied.
+
+    Never overrides: does nothing if any light in the area is already on, or if guest mode or
+    night mode is on.
+  domain: automation
+
+  input:
+    persons:
+      name: "People"
+      description: "Arrival of any of these triggers the lights; at sunset at least one must be home."
+      selector:
+        entity:
+          domain: person
+          multiple: true
+
+    target_area:
+      name: "Target area (room)"
+      selector:
+        area: {}
+
+    mode_helper:
+      name: "Room mode helper (input_select with options Dag/Twilight/Natt)"
+      description: "Same helper as the room's Hue Remote V2 automation."
+      selector:
+        entity:
+          domain: input_select
+
+    variant_helper:
+      name: "Room variant helper (input_number)"
+      description: "Same helper as the room's Hue Remote V2 automation."
+      selector:
+        entity:
+          domain: input_number
+
+    global_mode_helper:
+      name: "Global mode helper (input_select, e.g. hemmalage)"
+      selector:
+        entity:
+          domain: input_select
+
+    default_variant:
+      name: "Variant to apply"
+      default: 1
+      selector:
+        number:
+          min: 1
+          max: 10
+          step: 1
+          mode: box
+
+    guest_mode:
+      name: "Guest mode toggle (optional)"
+      description: "When on, the automation does nothing."
+      default: ""
+      selector:
+        entity:
+          domain: input_boolean
+
+    night_mode:
+      name: "Night mode toggle (optional)"
+      description: "When on, the automation does nothing."
+      default: ""
+      selector:
+        entity:
+          domain: input_boolean
+
+    sunset_offset:
+      name: "Sunset offset"
+      description: "Shift the sunset trigger, e.g. -00:15:00 for 15 minutes before sunset."
+      default: "00:00:00"
+      selector:
+        text:
+
+    transition:
+      name: "Scene transition (seconds)"
+      default: 2
+      selector:
+        number:
+          min: 0
+          max: 10
+          step: 0.1
+          mode: box
+
+mode: single
+
+trigger:
+  - platform: state
+    entity_id: !input persons
+    to: "home"
+    not_from: ["unknown", "unavailable"]
+    id: arrival
+
+  - platform: sun
+    event: sunset
+    offset: !input sunset_offset
+    id: sunset
+
+variables:
+  persons: !input persons
+  area_id: !input target_area
+  mode_helper: !input mode_helper
+  variant_helper: !input variant_helper
+  global_mode_helper: !input global_mode_helper
+  default_variant: !input default_variant
+  guest_mode: !input guest_mode
+  night_mode: !input night_mode
+  transition: !input transition
+
+  any_lights_on: >-
+    {% set lights = area_entities(area_id) | select('match', '^light\\.') | list %}
+    {{ (expand(lights) | selectattr('state','eq','on') | list | count) > 0 }}
+
+  anyone_home: >-
+    {{ expand(persons) | selectattr('state','eq','home') | list | count > 0 }}
+
+  # Keep in sync with hue_remote_v2.yaml
+  default_mode: >-
+    {% set m = states(global_mode_helper) %}
+    {% if m in ['Dag','Twilight','Natt'] %}
+      {{ m }}
+    {% elif m in ['Morgon','Kväll'] %}
+      Twilight
+    {% else %}
+      Dag
+    {% endif %}
+
+  # Keep in sync with hue_remote_v2.yaml
+  scenes_by_mode: >-
+    {%- set twilight_label = 'Morgon' if 6 <= now().hour < 12 else 'Kväll' -%}
+    {%- set ns = namespace(pairs=[]) -%}
+    {%- for m in ['Dag', 'Twilight', 'Natt'] -%}
+      {%- set lbl = twilight_label if m == 'Twilight' else m -%}
+      {%- set ns.pairs = ns.pairs + [(m, area_entities(area_id)
+            | select('in', label_entities(lbl))
+            | select('match', '^scene\\.')
+            | sort | list)] -%}
+    {%- endfor -%}
+    {{ dict(ns.pairs) }}
+
+condition:
+  # Never override lights someone has already set.
+  - "{{ not any_lights_on }}"
+  # Guest mode / night mode off (or not configured).
+  - "{{ guest_mode in ['', none] or not is_state(guest_mode, 'on') }}"
+  - "{{ night_mode in ['', none] or not is_state(night_mode, 'on') }}"
+  # Arrival: only after dark. Sunset: only if someone is home.
+  - "{{ (trigger.id == 'arrival' and is_state('sun.sun', 'below_horizon'))
+        or (trigger.id == 'sunset' and anyone_home) }}"
+
+action:
+  - service: input_select.select_option
+    target:
+      entity_id: "{{ mode_helper }}"
+    data:
+      option: "{{ default_mode }}"
+
+  - service: input_number.set_value
+    target:
+      entity_id: "{{ variant_helper }}"
+    data:
+      value: "{{ default_variant }}"
+
+  - variables:
+      scenes: "{{ scenes_by_mode.get(default_mode, []) }}"
+      scene: >-
+        {% if scenes | count > 0 %}
+          {{ scenes[([[default_variant | int(1), 1] | max, scenes | count] | min) - 1] }}
+        {% endif %}
+
+  - if: "{{ scene | length > 0 }}"
+    then:
+      - service: scene.turn_on
+        target:
+          entity_id: "{{ scene }}"
+        data:
+          transition: "{{ transition }}"
+    else:
+      - service: system_log.write
+        data:
+          level: warning
+          logger: blueprints.hallway_welcome_lights
+          message: >-
+            No scene for mode '{{ default_mode }}' in area '{{ area_id }}'
+            (looked for scene.* with the matching label).
