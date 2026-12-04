@@ -1,25 +1,30 @@
 # Hallway welcome lights: arrival and sunset
 
 File: [`blueprints/automations/hallway_welcome_lights.yaml`](../../blueprints/automations/hallway_welcome_lights.yaml)
-Current version: **v0.1.0**
+Current version: **v0.2.0**
 
-Lights up a room (used for *Hallen uppe*, the main entrance) when someone comes home after dark,
-and at sunset when someone is home. It never changes lights someone has already set.
+Lights up a room (used for *Hallen uppe*, the main entrance) when the house becomes occupied
+after dark, and at sunset when the house is occupied. It never changes lights someone has
+already set.
+
+"Occupied" comes from one sensor, `binary_sensor.huset_ar_besatt`, which covers everyone with
+access (residents and guests). People are managed there only, never in this automation.
 
 ## Behaviour
 
 | Trigger | Lights come on when… |
 |---|---|
-| A selected person's state changes to `home` | the sun is below the horizon |
-| Sunset (± offset) | at least one selected person is home |
+| House occupied sensor changes `off` → `on` (first person or guest home) | the sun is below the horizon |
+| Sunset (± offset) | the house is occupied |
 
 For both triggers, nothing happens if **any** of these is true:
 
 - any light in the target area is already on (someone has set the light: leave it alone)
-- guest mode (`input_boolean.gastlage`) is on
 - night mode (`input_boolean.nattlage`) is on
 
-Arrivals from `unknown`/`unavailable` (e.g. after an HA restart) are ignored.
+Only the transition from empty to occupied counts as an arrival. If someone is already home, a
+later arrival doesn't trigger it: whoever is home manages the lights. Guests are treated like
+residents. Changes from `unknown`/`unavailable` (e.g. after an HA restart) are ignored.
 
 ## Which scene is applied
 
@@ -41,13 +46,12 @@ If no scene matches, a warning is logged (logger `blueprints.hallway_welcome_lig
 
 | Input | Type | Default | Hallen uppe setup |
 |---|---|---|---|
-| People | `person` (multiple) | — | `person.johan_andersson`, `person.annika_gardeman` |
+| House occupied sensor | `binary_sensor` | `binary_sensor.huset_ar_besatt` | default |
 | Target area | area | — | Hallen uppe |
 | Room mode helper | `input_select` | — | `input_select.hallen_uppe_mode` |
 | Room variant helper | `input_number` | — | `input_number.hallen_uppe_variant` |
 | Global mode helper | `input_select` | — | `input_select.hemmalage` |
 | Variant to apply | number (1–10) | 1 | 1 |
-| Guest mode toggle | `input_boolean` | none | `input_boolean.gastlage` |
 | Night mode toggle | `input_boolean` | none | `input_boolean.nattlage` |
 | Sunset offset | `HH:MM:SS`, may be negative | `00:00:00` | `00:00:00` |
 | Scene transition | seconds | 2 | 2 |
@@ -59,13 +63,23 @@ If no scene matches, a warning is logged (logger `blueprints.hallway_welcome_lig
   used. Use a negative sunset offset or adjust the sync automation if that happens.
 - **Arrival timing** depends on the phone's presence detection; lights may come on shortly
   before reaching the door.
-- **Overlap:** the existing UI automations *Kvällsbelysning inomhus* (sunset) and *Komma hem*
-  (arrival) are not part of this repo. If either also turns on Hallen uppe, remove it there to
-  avoid double handling.
+- **Overlap:** the UI automations *Kvällsbelysning inomhus* (sunset, via
+  `scene.kvallsbelysning_inne`) and *Komma hem* (house occupied) both also turn on
+  `light.hallen_uppe_taklampor`. Remove the hallway from that scene and from *Komma hem* so this
+  blueprint is the only one handling it.
 - The `default_mode` and `scenes_by_mode` templates are duplicated from `hue_remote_v2.yaml`;
   change both blueprints together.
 
+## Updating from v0.1.0
+
+After re-importing, open the automation and save it once. The *People* and *Guest mode* inputs
+no longer exist and the new *House occupied sensor* defaults to `binary_sensor.huset_ar_besatt`.
+
 ## Changelog
+
+- **v0.2.0**: Presence from one sensor (`binary_sensor.huset_ar_besatt`, residents + guests)
+  instead of a list of people, so people are managed in one place. Arrival = house goes from
+  empty to occupied. Guest mode no longer blocks the lights; guests are treated like residents.
 
 - **v0.1.0**: First version: arrival after dark, sunset when someone is home; skips when lights
   are on or guest/night mode is on.
