@@ -70,9 +70,13 @@ to overwrite. Existing automations pick up the change automatically.
 
 ## Changelog
 
-- **v0.5.0**: Fix Twilight: the blueprint now applies scenes itself with `scene.turn_on`,
-  resolving Twilight to the Morgon/Kväll label. Previously this was delegated to
-  `script.apply_mode_variant_scene_for_area`, which only saw `Twilight` and found no scenes.
-  The script is no longer required. Mode helper input now documents `Dag/Twilight/Natt`.
-  A warning is logged when no scene matches.
+- **v0.5.0**: The blueprint applies scenes itself with `scene.turn_on`, from the same
+  per-mode scene list it uses to count variants (Twilight → Morgon/Kväll label).
+  `script.apply_mode_variant_scene_for_area` is no longer required. Mode helper input now
+  documents `Dag/Twilight/Natt`. A warning is logged when no scene matches.
+  *Correction:* the original v0.5.0 notes claimed the script could not resolve Twilight. That
+  was wrong: the script does map Twilight to Morgon/Kväll itself. The change is still valid
+  (one scene list for counting and applying, no external dependency), but it was not the fix
+  for a script bug. The original cause of the Twilight problem was not identified. Make sure
+  HA runs the current version by re-importing after each update (see *Updating*).
 - **v0.4.4** and earlier: Twilight mode introduced; scene application via external script.
