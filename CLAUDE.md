@@ -13,6 +13,22 @@ Home Assistant automation blueprints, imported into HA from their raw GitHub URL
 2. **One branch and PR per change.** Branch from an up-to-date `main`
    (`git switch main && git pull && git switch -c <topic>`), push, and open a PR to `main`.
    Never commit directly to `main`.
+3. **Clean up merged branches.** The GitHub repo has *Automatically delete head branches*
+   enabled, so the remote branch disappears when its PR is merged. Locally, after a merge:
+   ```sh
+   git switch main && git pull                 # fetch.prune drops deleted remote branches
+   git branch --merged main | grep -vE '^\*|\bmain$' | xargs -r git branch -d
+   ```
+   For squash-merged PRs git can't detect the merge; delete those with `git branch -D <name>`.
+
+## Repository settings
+
+| Where | Setting | Value |
+|---|---|---|
+| GitHub → Settings → General → Pull Requests | Automatically delete head branches | on |
+| Local clone (`git config`) | `fetch.prune` | `true` |
+
+A fresh clone needs `git config fetch.prune true` set again (it is per clone, not stored in the repo).
 
 ## Conventions
 
