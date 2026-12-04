@@ -30,7 +30,7 @@ runs as normal even if no resident is home.
 | Consumer | How |
 |---|---|
 | *Lämna hemmet* | `huset_ar_besatt` on → off for 10 s → lock the front door; run `script.lampor` once there's no indoor activity (see below) |
-| *Komma hem* | `huset_ar_besatt` → on (see known issues) |
+| *Komma hem* | `huset_ar_besatt` off → on while `sun.sun` is below the horizon → turn on `light.lampor_altanen_overhang` (transition 5 s). The hallway is left to the welcome lights. |
 | *Sovrum - Närvarostyrd scen* | condition `huset_ar_besatt` on |
 | [Hallway welcome lights](blueprints/hallway_welcome_lights.md) | arrival = `huset_ar_besatt` off → on; sunset only if on |
 
@@ -191,7 +191,7 @@ Changes are made one step at a time. This page is updated as each is done.
 | ✔ 1 | Guest protection had no effect (no entity had the `guest` label); `tillat_gastrumsautomationer` was unused. | Done: area label + `script.lampor` reads area labels; sensor deleted. |
 | ✔ 3 | A forgotten Gästläge → *Lämna hemmet* locks and turns off all lights with guests inside. | Done: `aktivitet_inomhus` (doors only, because of pets) delays "all off" until 15 min without activity; locking stays immediate; `from: on` and `mode: restart` added. |
 | ✔ 4 | *Hemläge sync* set Natt immediately when Nattläge turned on, bypassing the 30 s grace timer; *Nattläge - Fördröjning* turned off `input_boolean.nattlage_aktivt`, which doesn't exist; two automations wrote `hemmalage` and disagreed in daylight. | Done: one automation *Hemläge* replaces *Hemläge - Synca läge*, *Nattläge - Fördröjning*, *Nattläge - Aktivera efter fördröjning* and `timer.nattlage_grace`. Natt at any time of day after 30 s grace. |
-| 5 | *Komma hem* never runs: its condition (`huset_ar_besatt` off) contradicts its trigger. It also sets the hallway light. | Remove the condition and the hallway step. |
+| ✔ 5 | *Komma hem* never ran (last in Feb): its condition (`huset_ar_besatt` off) contradicted its trigger, so e.g. the patio overhang stayed off after coming home after dark. It also set the hallway light. | Done: trigger `off → on`, condition removed, hallway step removed (welcome lights own it), new condition "only when dark". |
 | 6 | *Turn off lights at sunrise* fades out occupied rooms. | Only turn off empty rooms. |
 | 7 | Without Nattläge, hemmalage is **Morgon from midnight**, so rooms light at Morgon brightness at night (e.g. when only guests are home). | Automatic Natt at a set time when Nattläge isn't set, as a new branch in *Hemläge*. **Changes the Hue remotes:** On gives Natt scenes after that time. |
 | 8 | [Room lights](blueprints/room_lights.md) sets brightness per automation instead of globally. | v1.1: optional global brightness helpers. |
