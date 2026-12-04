@@ -1,26 +1,36 @@
-# Hallway welcome lights: arrival and sunset
+# Hallway welcome lights: lit whenever it's dark and someone is home
 
 File: [`blueprints/automations/hallway_welcome_lights.yaml`](../../blueprints/automations/hallway_welcome_lights.yaml)
-Current version: **v0.2.0**
+Current version: **v0.3.0**
 
-Lights up a room (used for *Hallen uppe*, the main entrance) when the house becomes occupied
-after dark, and at sunset when the house is occupied. It never changes lights someone has
-already set.
+Keeps a room lit while it's dark and the house is occupied. Used for *Hallen uppe*: the main
+entrance and the critical path to every room, with no motion sensor. Evening scene from sunset or
+arrival, Natt scene through the night, Morgon scene when people get up in the dark, off at sunrise.
 
 "Occupied" comes from one sensor, `binary_sensor.huset_ar_besatt`, which covers everyone with
 access (residents and guests). People are managed there only, never in this automation.
 
 ## Behaviour
 
-| Trigger | Lights come on when… |
-|---|---|
-| House occupied sensor changes `off` → `on` (first person or guest home) | the sun is below the horizon |
-| Sunset (± offset) | the house is occupied |
+All triggers require the house to be occupied (arrival makes it occupied).
 
-For both triggers, nothing happens if **any** of these is true:
+| Trigger | Condition | Result |
+|---|---|---|
+| House occupied sensor `off` → `on` (first person or guest home) | dark, room off, Nattläge off | current mode's scene |
+| Sunset (± offset) | room off, Nattläge off | current mode's scene (Kväll) |
+| Global mode → **Natt** (Nattläge on for 30 s) | always, also if the room is on | **Natt scene**, after *Delay before the Natt scene* (10 s) |
+| Global mode leaves **Natt** (Nattläge off) | dark | new mode's scene: **Morgon** after *Morgon från*, Kväll before |
+| Global mode changes otherwise (e.g. Kväll → Morgon at *Morgon från*) | dark, room off | new mode's scene |
+| **Sunrise** | — | off, by *Turn off lights at sunrise* (the hallway ceiling is labelled Kvällslampor) |
 
-- any light in the target area is already on (someone has set the light: leave it alone)
-- night mode (`input_boolean.nattlage`) is on
+Why the Natt cases ignore the "room on" rule: Nattläge is an explicit "the house is going to
+sleep", and leaving it means people are up. The other triggers never change a light someone has
+set.
+
+**At Nattläge** the house's all-off (`script.lampor`, run by *Lampor - Nattläge*) turns the hallway
+off first; after the delay this blueprint applies the Natt scene. Expect the hallway to be dark for
+about 10 s. In summer the Natt scene is applied even if it's still light outside; sunrise turns it
+off.
 
 Only the transition from empty to occupied counts as an arrival. If someone is already home, a
 later arrival doesn't trigger it: whoever is home manages the lights. Guests are treated like
@@ -53,29 +63,54 @@ If no scene matches, a warning is logged (logger `blueprints.hallway_welcome_lig
 | Global mode helper | `input_select` | — | `input_select.hemmalage` |
 | Variant to apply | number (1–10) | 1 | 1 |
 | Night mode toggle | `input_boolean` | none | `input_boolean.nattlage` |
+| Delay before the Natt scene | seconds (0–60) | 10 | 10 |
 | Sunset offset | `HH:MM:SS`, may be negative | `00:00:00` | `00:00:00` |
 | Scene transition | seconds | 2 | 2 |
 
+## Setup for Hallen uppe
+
+- `light.hallen_uppe_taklampor` is **not** in `scene.kvallsbelysning_inne`: this blueprint is the
+  only automation turning the hallway on.
+- `light.hallen_uppe_taklampor` has the **Kvällslampor** label, so *Turn off lights at sunrise*
+  turns it off (see [presence and modes](../presence-and-modes.md#sunrise-automationturn_off_lights_at_sunrise)).
+  It is **not** labelled Nattlampor: that would also keep it on when the house is left.
+- Each mode needs a working scene in the area: `scene.01_hallen_uppe_daglage` (Dag),
+  `scene.01_hallen_uppe_morgon` (Morgon), `scene.01_hallen_uppe_kvallslage_default` /
+  `scene.02_hallen_uppe_mysigare_ljus` (Kväll), `scene.01_hallen_uppe_nattlage_default` (Natt).
+
 ## Notes
 
-- **Sunset vs. global mode:** the scene follows `input_select.hemmalage`. If the
-  *Hemläge - Synca läge* automation hasn't switched it to `Kväll` by sunset, the `Dag` scene is
-  used. Use a negative sunset offset or adjust the sync automation if that happens.
+- **Sunset vs. global mode:** the scene follows `input_select.hemmalage`, which *Hemläge* sets to
+  Kväll 30 min before sunset, so the sunset trigger always gets the Kväll scene.
 - **Arrival timing** depends on the phone's presence detection; lights may come on shortly
   before reaching the door.
-- **Overlap:** the UI automations *Kvällsbelysning inomhus* (sunset, via
-  `scene.kvallsbelysning_inne`) and *Komma hem* (house occupied) both also turn on
-  `light.hallen_uppe_taklampor`. Remove the hallway from that scene and from *Komma hem* so this
-  blueprint is the only one handling it.
+- **One owner:** if another automation or scene also turns the hallway on (as
+  `scene.kvallsbelysning_inne` did at sunset), this blueprint sees the light as already on and
+  skips, so the room's mode/variant helpers aren't reset and the remote continues from a stale
+  mode. Keep the hallway out of other automations.
+- **Known issue (Dec 2026):** `scene.01_hallen_uppe_nattlage_default` and
+  `scene.01_hallen_uppe_morgon` reference light entities that no longer exist (old IDs from before
+  the lights were renamed), so they light nothing, also from the Hue remote. Re-save them with the
+  current lights (`light.hallen_uppe_taklampa_dorren_1…3`, `light.hallen_uppe_taklampa_sovrummet_1…3`
+  or the two group lights).
 - The `default_mode` and `scenes_by_mode` templates are duplicated from `hue_remote_v2.yaml`;
   change both blueprints together.
 
-## Updating from v0.1.0
+## Updating
 
-After re-importing, open the automation and save it once. The *People* and *Guest mode* inputs
-no longer exist and the new *House occupied sensor* defaults to `binary_sensor.huset_ar_besatt`.
+Re-import the blueprint, then open the automation and save it once.
+
+From **v0.1.0**: the *People* and *Guest mode* inputs no longer exist; remove them (⋮ → *Edit in
+YAML*) and save. The *House occupied sensor* defaults to `binary_sensor.huset_ar_besatt`.
+
+From **v0.2.0**: nothing to change; *Delay before the Natt scene* defaults to 10 s.
 
 ## Changelog
+
+- **v0.3.0**: Keeps the room lit through the whole dark period. New trigger on the global mode:
+  Natt → Natt scene (after a delay, also if the room is on); leaving Natt in the dark → the new
+  mode's scene (Morgon); other mode changes in the dark → the new scene if the room is off.
+  Sunrise turn-off is left to the house's sunrise automation (Kvällslampor label).
 
 - **v0.2.0**: Presence from one sensor (`binary_sensor.huset_ar_besatt`, residents + guests)
   instead of a list of people, so people are managed in one place. Arrival = house goes from

@@ -1,12 +1,21 @@
 blueprint:
-  name: "Hallway welcome lights - arrival + sunset (Area + Labels) v0.2.0"
+  name: "Hallway welcome lights - arrival, sunset, night + morning (Area + Labels) v0.3.0"
   description: >
-    Turns on a room's lights when the house becomes occupied after dark, and at sunset when the
-    house is occupied. Occupancy comes from one sensor (residents + guests).
-    Uses the same mode/variant scene logic as "Hue Remote V2": the room mode is reset to the default from the global mode helper (Morgon/Kväll -> Twilight), the variant to the
-    default, and the matching labelled scene is applied.
+    Keeps a room (a critical path, e.g. the main hallway) lit while it's dark and the house is
+    occupied. Occupancy comes from one sensor (residents + guests).
 
-    Never overrides: does nothing if any light in the area is already on, or if night mode is on.
+    - House becomes occupied after dark, or sunset while occupied: the current mode's scene, if
+      the room is off and night mode is off.
+    - Global mode becomes Natt (Nattläge): the Natt scene, after a short delay so the house's
+      all-off has run first.
+    - Global mode leaves Natt while dark (Nattläge off): the new mode's scene (e.g. Morgon).
+    - Global mode changes otherwise while dark (e.g. Kväll -> Morgon at Morgon från): the new
+      scene, only if the room is off.
+
+    Uses the same mode/variant scene logic as "Hue Remote V2": the room mode is reset to the
+    default from the global mode helper (Morgon/Kväll -> Twilight), the variant to the default,
+    and the matching labelled scene is applied. Turning the room off at sunrise is left to the
+    house's sunrise automation (label the lights Kvällslampor).
   domain: automation
 
   input:
@@ -62,6 +71,19 @@ blueprint:
         entity:
           domain: input_boolean
 
+    night_delay:
+      name: "Delay before the Natt scene (seconds)"
+      description: >
+        When the global mode becomes Natt, wait this long before applying the Natt scene, so the
+        house's all-off (e.g. script.lampor run by "Lampor - Nattläge") has finished first.
+      default: 10
+      selector:
+        number:
+          min: 0
+          max: 60
+          step: 1
+          unit_of_measurement: s
+
     sunset_offset:
       name: "Sunset offset"
       description: "Shift the sunset trigger, e.g. -00:15:00 for 15 minutes before sunset."
@@ -80,6 +102,7 @@ blueprint:
           mode: box
 
 mode: single
+max_exceeded: silent
 
 trigger:
   - platform: state
@@ -93,6 +116,12 @@ trigger:
     offset: !input sunset_offset
     id: sunset
 
+  - platform: state
+    entity_id: !input global_mode_helper
+    not_from: ["unknown", "unavailable"]
+    not_to: ["unknown", "unavailable"]
+    id: mode_change
+
 variables:
   occupancy_sensor: !input occupancy_sensor
   area_id: !input target_area
@@ -102,6 +131,12 @@ variables:
   default_variant: !input default_variant
   night_mode: !input night_mode
   transition: !input transition
+  night_delay: !input night_delay
+
+  from_mode: "{{ trigger.from_state.state if trigger.id == 'mode_change' else '' }}"
+  to_mode: "{{ trigger.to_state.state if trigger.id == 'mode_change' else '' }}"
+  dark: "{{ is_state('sun.sun', 'below_horizon') }}"
+  night_on: "{{ night_mode not in ['', none] and is_state(night_mode, 'on') }}"
 
   any_lights_on: >-
     {% set lights = area_entities(area_id) | select('match', '^light\\.') | list %}
@@ -134,15 +169,27 @@ variables:
     {{ dict(ns.pairs) }}
 
 condition:
-  # Never override lights someone has already set.
-  - "{{ not any_lights_on }}"
-  # Night mode off (or not configured).
-  - "{{ night_mode in ['', none] or not is_state(night_mode, 'on') }}"
-  # Arrival (house became occupied): only after dark. Sunset: only if the house is occupied.
-  - "{{ (trigger.id == 'arrival' and is_state('sun.sun', 'below_horizon'))
-        or (trigger.id == 'sunset' and anyone_home) }}"
+  - condition: template
+    value_template: >-
+      {% if trigger.id == 'arrival' %}
+        {{ dark and not any_lights_on and not night_on }}
+      {% elif trigger.id == 'sunset' %}
+        {{ anyone_home and not any_lights_on and not night_on }}
+      {% elif trigger.id == 'mode_change' %}
+        {# Natt: always (the house is going to sleep). Leaving Natt in the dark: always (people
+           are up). Other mode changes in the dark: only if the room is off (never override). #}
+        {{ anyone_home and (to_mode == 'Natt'
+             or (dark and (from_mode == 'Natt' or not any_lights_on))) }}
+      {% else %}
+        false
+      {% endif %}
 
 action:
+  - if: "{{ trigger.id == 'mode_change' and to_mode == 'Natt' and night_delay | int(0) > 0 }}"
+    then:
+      - delay:
+          seconds: "{{ night_delay | int(0) }}"
+
   - service: input_select.select_option
     target:
       entity_id: "{{ mode_helper }}"
