@@ -5,7 +5,7 @@ Automation blueprints for my Home Assistant installation (Home Assistant OS).
 | Blueprint | File | Docs |
 |---|---|---|
 | Hue Remote V2: mode/variant scenes per room | [`blueprints/automations/hue_remote_v2.yaml`](blueprints/automations/hue_remote_v2.yaml) | [docs/blueprints/hue_remote_v2.md](docs/blueprints/hue_remote_v2.md) |
-| Hallway welcome lights: arrival after dark and sunset | [`blueprints/automations/hallway_welcome_lights.yaml`](blueprints/automations/hallway_welcome_lights.yaml) | [docs/blueprints/hallway_welcome_lights.md](docs/blueprints/hallway_welcome_lights.md) |
+| Hallway welcome lights: lit while dark (arrival, sunset, night, morning) | [`blueprints/automations/hallway_welcome_lights.yaml`](blueprints/automations/hallway_welcome_lights.yaml) | [docs/blueprints/hallway_welcome_lights.md](docs/blueprints/hallway_welcome_lights.md) |
 | Room lights: door / motion / wasp-in-a-box + manual override | [`blueprints/automations/room_lights.yaml`](blueprints/automations/room_lights.yaml) | [docs/blueprints/room_lights.md](docs/blueprints/room_lights.md) |
 | ~~Room lights: door, night mode and optional occupancy~~ (deprecated, use Room lights) | [`blueprints/automations/door_activated_lights.yaml`](blueprints/automations/door_activated_lights.yaml) | [docs/blueprints/door_activated_lights.md](docs/blueprints/door_activated_lights.md) |
 
