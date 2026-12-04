@@ -1,6 +1,7 @@
 # Hue Remote V2: mode/variant scenes
 
 File: [`blueprints/automations/hue_remote_v2.yaml`](../../blueprints/automations/hue_remote_v2.yaml)
+Current version: **v0.5.0**
 
 Controls one room's lights with a Philips Hue Dimmer Switch V2 paired through Zigbee2MQTT.
 Each room has a **mode** (Natt / Twilight / Dag) and a **variant** (1…n). The variant selects one
@@ -18,16 +19,26 @@ of the scenes in the room that carry the label of the current mode.
 While the lights are off, Up/Down/Hue only change the helpers. The On button resets them to
 the defaults when turning the room on, so those changes have no visible effect.
 
-## Modes and scene labels
+## Modes, labels and scenes
 
 - **Default mode** comes from the global mode helper (e.g. `input_select.hemmalage`):
   `Dag`, `Twilight`, `Natt` are used as-is, `Morgon` and `Kväll` map to `Twilight`, and
   anything else falls back to `Dag`.
-- **Twilight** is resolved by time of day when picking scenes: 06:00–11:59 → `Morgon`,
-  otherwise `Kväll`.
-- Scenes are found by **area + label**: every `scene.*` in the target area that has the label
-  matching the effective mode (`Dag`, `Morgon`, `Kväll`, `Natt`). They are sorted by entity
-  ID, and variant *n* is the *n*-th scene.
+- **Scenes per mode** are every `scene.*` in the target area that has the mode's label,
+  sorted by entity ID. Variant *n* is the *n*-th scene; out-of-range variants are clamped.
+  Prefix scene IDs (`01_…`, `02_…`) to control the order.
+
+  | Room mode | Label used |
+  |---|---|
+  | Dag | `Dag` |
+  | Twilight | `Morgon` 06:00–11:59, `Kväll` otherwise |
+  | Natt | `Natt` |
+
+  There is intentionally **no** `Twilight` label.
+- The same scene list is used both for cycling variants (Hue button) and for applying the
+  scene, so the number of variants always matches what gets applied.
+- If a mode has no matching scenes, a warning is written to the HA system log
+  (logger `blueprints.hue_remote_v2`) and nothing is applied.
 
 ## Inputs
 
@@ -35,23 +46,27 @@ the defaults when turning the room on, so those changes have no visible effect.
 |---|---|---|
 | Remote device | MQTT device | The Z2M remote. Must expose `action` device triggers. |
 | Target area | area | Room whose lights and scenes are used. |
-| Room mode helper | `input_select` | Options must include `Natt`, `Twilight`, `Dag`. |
+| Room mode helper | `input_select` | Options: `Dag`, `Twilight`, `Natt`. |
 | Room variant helper | `input_number` | Min 1, max at least the number of scenes per mode. |
-| Global mode helper | `input_select` | House-wide mode, e.g. `input_select.hemmalage`. |
+| Global mode helper | `input_select` | House-wide mode, e.g. `input_select.hemmalage` (`Morgon/Dag/Kväll/Natt`). |
 | Default variant | number (1–10) | Variant used when the room is (re)started. Default `1`. |
-| Scene transition | seconds | Passed to the apply script. Default `0.4`. |
+| Scene transition | seconds | Passed to `scene.turn_on`. Default `0.4`. |
 
 ## Dependencies
 
-- **`script.apply_mode_variant_scene_for_area`**: not part of this repo, lives in the HA config.
-  Called with `area_name`, `mode_helper`, `variant_helper` and `transition`; it resolves and
-  activates the scene for the room's current mode/variant.
 - Zigbee2MQTT with MQTT device triggers enabled.
-- Scenes assigned to the area and labelled per mode.
+- Scenes assigned to the area and labelled `Dag`, `Morgon`, `Kväll` or `Natt`.
 
-## Known issues
+## Updating
 
-- The *Room mode helper* input description still lists `Dag/Morgon/Kväll/Natt`, but the
-  blueprint cycles `Natt/Twilight/Dag`. Use the latter as the helper's options.
-- The "next variant" logic resolves Twilight to Morgon/Kväll itself. If the apply script
-  doesn't do the same, the variant count and the applied scene can disagree.
+After a new version is merged, re-import the blueprint in HA from its raw GitHub URL and choose
+to overwrite. Existing automations pick up the change automatically.
+
+## Changelog
+
+- **v0.5.0**: Fix Twilight: the blueprint now applies scenes itself with `scene.turn_on`,
+  resolving Twilight to the Morgon/Kväll label. Previously this was delegated to
+  `script.apply_mode_variant_scene_for_area`, which only saw `Twilight` and found no scenes.
+  The script is no longer required. Mode helper input now documents `Dag/Twilight/Natt`.
+  A warning is logged when no scene matches.
+- **v0.4.4** and earlier: Twilight mode introduced; scene application via external script.
