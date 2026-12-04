@@ -143,19 +143,36 @@ only reads it.
 ### Hemläge (`automation.hemlage`)
 
 The only writer of `hemmalage`. Recalculates at HA start, when Nattläge has been on for 30 s,
-when Nattläge turns off, at sunset −30 min, at midnight and at sunrise +30 min:
+when Nattläge turns off, at sunset −30 min, at *Morgon från* (`input_datetime.morgon_fran`,
+06:00) and at sunrise +30 min:
 
 1. Nattläge on **for 30 s** (the grace period: switching it off again within 30 s does nothing)
    → **Natt**, at any time of day. After an HA restart Natt is kept without a new grace period,
    so a restart at night doesn't flip the mode and re-run *Lampor - Nattläge*.
-2. Otherwise, from 30 min before sunset until midnight → **Kväll**.
-3. Otherwise, from midnight until 30 min after sunrise → **Morgon**.
+2. Otherwise, from 30 min before sunset until *Morgon från* (or sunrise +30 min, if that comes
+   first) → **Kväll**. Kväll lasts through the night.
+3. Otherwise, from *Morgon från* until 30 min after sunrise → **Morgon**.
 4. Otherwise → **Dag**.
 
-The grace period comes from the trigger (`for: 30 s`), so no timer helper is needed.
+**Natt is never set automatically**, only via Nattläge. The grace period comes from the trigger
+(`for: 30 s`), so no timer helper is needed.
 
-**When hemmalage becomes Natt**, *Lampor - Nattläge* runs `script.lampor` and then activates
-`scene.koket_nattlage` and `scene.nattlage`.
+| Example | Kväll | Morgon | Dag |
+|---|---|---|---|
+| Winter (sunset 14:58, sunrise 08:48) | 14:28 – 06:00 | 06:00 – 09:18 | 09:18 – 14:28 |
+| Summer (sunset 22:10, sunrise 03:30) | 21:40 – 04:00 | — (sunrise +30 min is before 06:00) | 04:00 – 21:40 |
+
+### What Natt means
+
+Natt means **the house is going to sleep**, not just "it's night". These react when `hemmalage`
+becomes Natt, which is why it is only ever set by Nattläge:
+
+| Automation | On Natt |
+|---|---|
+| *Lampor - Nattläge* | `script.lampor` (all off except Auto, Nattlampor and guest rooms), then `scene.koket_nattlage` and `scene.nattlage` |
+| *Sovrum - Närvarostyrd scen* | `scene.sovrummet_godnatt`; then ignores presence |
+| *Luftrenaren* | air purifier to night speed (23 %); back to Auto when leaving Natt |
+| Room lights, Hue remotes, welcome lights | Natt brightness / scenes |
 
 ### Sunrise (`automation.turn_off_lights_at_sunrise`)
 
@@ -190,16 +207,18 @@ but maps Morgon and Kväll to *Twilight* and then picks Morgon or Kväll scenes 
 
 | Time (winter) | `hemmalage` | On gives |
 |---|---|---|
-| 00:00–05:59 | Morgon | Kväll scenes |
+| sunset −30 min – 05:59 | Kväll | Kväll scenes |
 | 06:00 – sunrise +30 min | Morgon | Morgon scenes |
 | sunrise +30 min – sunset −30 min | Dag | Dag scenes |
-| sunset −30 min – 23:59 | Kväll | Kväll scenes |
 | Nattläge on (after 30 s) | Natt | Natt scenes |
+
+With *Morgon från* at 06:00, the remote's clock rule and `hemmalage` agree.
 
 ## Global tuning helpers
 
 | Entity | Value | Used by |
 |---|---|---|
+| `input_datetime.morgon_fran` ("Morgon från") | 06:00 (time only) | *Hemläge*: end of the night's Kväll, start of Morgon |
 | `input_number.day_brightness` | 100 % | `door_activated_lights` automations (deprecated) |
 | `input_number.night_brightness` | 10 % | `door_activated_lights` automations (deprecated) |
 | `input_number.door_open_timeout` | 15 min | `door_activated_lights` automations (deprecated) |
@@ -219,7 +238,7 @@ Changes are made one step at a time. This page is updated as each is done.
 | ✔ 4 | *Hemläge sync* set Natt immediately when Nattläge turned on, bypassing the 30 s grace timer; *Nattläge - Fördröjning* turned off `input_boolean.nattlage_aktivt`, which doesn't exist; two automations wrote `hemmalage` and disagreed in daylight. | Done: one automation *Hemläge* replaces *Hemläge - Synca läge*, *Nattläge - Fördröjning*, *Nattläge - Aktivera efter fördröjning* and `timer.nattlage_grace`. Natt at any time of day after 30 s grace. |
 | ✔ 5 | *Komma hem* never ran (last in Feb): its condition (`huset_ar_besatt` off) contradicted its trigger, so e.g. the patio overhang stayed off after coming home after dark. It also set the hallway light. | Done: trigger `off → on`, condition removed, hallway step removed (welcome lights own it), new condition "only when dark". |
 | ✔ 6 | *Turn off lights at sunrise* faded out every light in the lower floor, Garderob, Hallen uppe, kitchen, bedroom, living room and stairs, even in use. Context-based "only lights the house turned on" isn't possible: several lights lose the automation context. | Done: label-based, only Kvällslampor + Nattlampor (not Auto). Also catches two Nattlampor stair lamps the old area list missed. |
-| 7 | Without Nattläge, hemmalage is **Morgon from midnight**, so rooms light at Morgon brightness at night (e.g. when only guests are home). | Automatic Natt at a set time when Nattläge isn't set, as a new branch in *Hemläge*. **Changes the Hue remotes:** On gives Natt scenes after that time. |
+| ✔ 7 | Without Nattläge, hemmalage was **Morgon from midnight**, so rooms lit at Morgon brightness at night (e.g. when only guests are home). | Done: Kväll lasts until *Morgon från* (06:00, new helper). Automatic Natt was rejected: Natt triggers all-off, the bedroom's goodnight scene and the purifier, so it stays tied to Nattläge. The Hue remotes are unchanged. |
 | 8 | [Room lights](blueprints/room_lights.md) sets brightness per automation instead of globally. | v1.1: optional global brightness helpers. |
 | – | `scene.kvallsbelysning_inne` includes `light.hallen_uppe_taklampor` and races the welcome lights at sunset. | Remove the hallway from the scene. |
 | – | *Lampor - Nattläge* has a `godmorgon` trigger with no action. | Remove the trigger. |
