@@ -1,11 +1,12 @@
-# Hallway welcome lights: lit whenever it's dark and someone is home
+# Hallway welcome lights: lit while dark, someone is home and Nattläge is off
 
 File: [`blueprints/automations/hallway_welcome_lights.yaml`](../../blueprints/automations/hallway_welcome_lights.yaml)
-Current version: **v0.3.0**
+Current version: **v0.4.0**
 
-Keeps a room lit while it's dark and the house is occupied. Used for *Hallen uppe*: the main
-entrance and the critical path to every room, with no motion sensor. Evening scene from sunset or
-arrival, Natt scene through the night, Morgon scene when people get up in the dark, off at sunrise.
+Keeps a room lit while it's dark, the house is occupied and Nattläge is off. Used for
+*Hallen uppe*: the main entrance and the critical path to every room, with no motion sensor.
+Evening scene from sunset or arrival, off in Nattläge (only Nattlampor stay on), Morgon scene when
+people get up in the dark, off at sunrise.
 
 "Occupied" comes from one sensor, `binary_sensor.huset_ar_besatt`, which covers everyone with
 access (residents and guests). People are managed there only, never in this automation.
@@ -18,19 +19,13 @@ All triggers require the house to be occupied (arrival makes it occupied).
 |---|---|---|
 | House occupied sensor `off` → `on` (first person or guest home) | dark, room off, Nattläge off | current mode's scene |
 | Sunset (± offset) | room off, Nattläge off | current mode's scene (Kväll) |
-| Global mode → **Natt** (Nattläge on for 30 s) | always, also if the room is on | **Natt scene**, after *Delay before the Natt scene* (10 s) |
+| Global mode → **Natt** (Nattläge) | — | nothing: the house's all-off (`script.lampor`) turns the room off |
 | Global mode leaves **Natt** (Nattläge off) | dark | new mode's scene: **Morgon** after *Morgon från*, Kväll before |
 | Global mode changes otherwise (e.g. Kväll → Morgon at *Morgon från*) | dark, room off | new mode's scene |
 | **Sunrise** | — | off, by *Turn off lights at sunrise* (the hallway ceiling is labelled Kvällslampor) |
 
-Why the Natt cases ignore the "room on" rule: Nattläge is an explicit "the house is going to
-sleep", and leaving it means people are up. The other triggers never change a light someone has
-set.
-
-**At Nattläge** the house's all-off (`script.lampor`, run by *Lampor - Nattläge*) turns the hallway
-off first; after the delay this blueprint applies the Natt scene. Expect the hallway to be dark for
-about 10 s. In summer the Natt scene is applied even if it's still light outside; sunrise turns it
-off.
+Leaving Natt ignores the "room on" rule: it means people are up. The other triggers never change
+a light someone has set. The room's Natt scene is only used from its Hue remote.
 
 Only the transition from empty to occupied counts as an arrival. If someone is already home, a
 later arrival doesn't trigger it: whoever is home manages the lights. Guests are treated like
@@ -63,7 +58,6 @@ If no scene matches, a warning is logged (logger `blueprints.hallway_welcome_lig
 | Global mode helper | `input_select` | — | `input_select.hemmalage` |
 | Variant to apply | number (1–10) | 1 | 1 |
 | Night mode toggle | `input_boolean` | none | `input_boolean.nattlage` |
-| Delay before the Natt scene | seconds (0–60) | 10 | 10 |
 | Sunset offset | `HH:MM:SS`, may be negative | `00:00:00` | `00:00:00` |
 | Scene transition | seconds | 2 | 2 |
 
@@ -76,7 +70,8 @@ If no scene matches, a warning is logged (logger `blueprints.hallway_welcome_lig
   It is **not** labelled Nattlampor: that would also keep it on when the house is left.
 - Each mode needs a working scene in the area: `scene.01_hallen_uppe_daglage` (Dag),
   `scene.01_hallen_uppe_morgon` (Morgon), `scene.01_hallen_uppe_kvallslage_default` /
-  `scene.02_hallen_uppe_mysigare_ljus` (Kväll), `scene.01_hallen_uppe_nattlage_default` (Natt).
+  `scene.02_hallen_uppe_mysigare_ljus` (Kväll), `scene.01_hallen_uppe_nattlage_default` (Natt,
+  remote only).
 
 ## Notes
 
@@ -88,11 +83,6 @@ If no scene matches, a warning is logged (logger `blueprints.hallway_welcome_lig
   `scene.kvallsbelysning_inne` did at sunset), this blueprint sees the light as already on and
   skips, so the room's mode/variant helpers aren't reset and the remote continues from a stale
   mode. Keep the hallway out of other automations.
-- **Known issue (Dec 2026):** `scene.01_hallen_uppe_nattlage_default` and
-  `scene.01_hallen_uppe_morgon` reference light entities that no longer exist (old IDs from before
-  the lights were renamed), so they light nothing, also from the Hue remote. Re-save them with the
-  current lights (`light.hallen_uppe_taklampa_dorren_1…3`, `light.hallen_uppe_taklampa_sovrummet_1…3`
-  or the two group lights).
 - The `default_mode` and `scenes_by_mode` templates are duplicated from `hue_remote_v2.yaml`;
   change both blueprints together.
 
@@ -103,9 +93,14 @@ Re-import the blueprint, then open the automation and save it once.
 From **v0.1.0**: the *People* and *Guest mode* inputs no longer exist; remove them (⋮ → *Edit in
 YAML*) and save. The *House occupied sensor* defaults to `binary_sensor.huset_ar_besatt`.
 
-From **v0.2.0**: nothing to change; *Delay before the Natt scene* defaults to 10 s.
+From **v0.2.0** or **v0.3.0**: nothing to change. (v0.3.0's *Delay before the Natt scene* input
+is gone; if you set it, remove the `night_delay` line.)
 
 ## Changelog
+
+- **v0.4.0**: The room stays **off in Nattläge** (only Nattlampor are on at night): the Natt
+  trigger and its delay input are removed, and mode changes are ignored while night mode is on.
+  Leaving Natt in the dark still applies the Morgon/Kväll scene.
 
 - **v0.3.0**: Keeps the room lit through the whole dark period. New trigger on the global mode:
   Natt → Natt scene (after a delay, also if the room is on); leaving Natt in the dark → the new
