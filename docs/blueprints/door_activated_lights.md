@@ -2,6 +2,16 @@
 
 File: [`blueprints/automations/door_activated_lights.yaml`](../../blueprints/automations/door_activated_lights.yaml)
 
+> **Deprecated.** Superseded by [Room lights v1.0](room_lights.md), which fixes the issues below
+> and supports motion-only rooms. Kept until all rooms are migrated, then removed.
+>
+> Known issues in this blueprint:
+> - With occupancy sensors, the light turns off when the PIR clears even if someone is still
+>   inside with the door closed (PIRs don't see people sitting still).
+> - `mode: restart` means any occupancy event while the door is open cancels the door-left-open
+>   timeout, so the light can stay on indefinitely with the door open.
+> - Manual changes are overridden on the next door/occupancy event.
+
 Turns a room's lights on when the door opens and off again when the room is left, for rooms
 such as closets, storage rooms and bathrooms. Works with just a door sensor; occupancy sensors
 (PIR/mmWave) can be added later to keep the lights on while someone is inside.
