@@ -1,7 +1,7 @@
 # Room lights: door, motion, wasp-in-a-box and manual override
 
 File: [`blueprints/automations/room_lights.yaml`](../../blueprints/automations/room_lights.yaml)
-Current version: **v1.0.0**. Replaces [door_activated_lights](door_activated_lights.md).
+Current version: **v1.1.0**. Replaces [door_activated_lights](door_activated_lights.md).
 
 One blueprint for every automatically lit room, whatever sensors it has.
 
@@ -51,8 +51,18 @@ up to the hold time.
 
 ### Brightness
 
-Brightness follows the house mode (`input_select.hemmalage`): Morgon / Dag / Kväll / Natt, each
-with its own percentage. Night mode (`input_boolean.nattlage`) on → Natt. Without a house mode, Dag.
+Brightness follows the house mode (`input_select.hemmalage`): Morgon / Dag / Kväll / Natt.
+Night mode (`input_boolean.nattlage`) on → Natt. Without a house mode, Dag.
+
+Each mode's brightness comes from, in order:
+1. its **global helper**, if set and numeric: `input_number.ljusstyrka_morgon` / `_dag` / `_kvall`
+   / `_natt`, the one place to tune all rooms (see
+   [presence and modes](../presence-and-modes.md#global-tuning-helpers));
+2. otherwise the room's **fixed value**.
+
+Leave a mode's helper empty to give one room its own level for that mode (e.g. Hallen nere keeps
+Kväll at 100 %). A missing or unavailable helper falls back to the fixed value.
+
 An optional lux sensor stops the lights turning on when it's bright enough; an unavailable lux
 sensor never blocks.
 
@@ -69,7 +79,8 @@ sensor never blocks.
 | Notify service / message | none | e.g. `script.notify_household_when_home`. |
 | House mode | none | `input_select.hemmalage`. |
 | Night mode toggle | none | `input_boolean.nattlage`. |
-| Brightness Morgon / Dag / Kväll / Natt | 70 / 100 / 60 / 10 % | |
+| Brightness Morgon / Dag / Kväll / Natt: global helper | none | `input_number.ljusstyrka_*`. Overrides the fixed value. |
+| Brightness Morgon / Dag / Kväll / Natt: fixed value | 70 / 100 / 60 / 10 % | Used when the helper is empty or unavailable. |
 | Light level sensor / threshold | none / 30 lx | |
 | Manual hold | 20 min | 0 disables. |
 | Transition on / off | 1 s / 2 s | |
@@ -77,8 +88,9 @@ sensor never blocks.
 ## Migration from the current automations
 
 Each room is one automation from this blueprint. Unless stated, use **House mode**
-`input_select.hemmalage`, **Night mode** `input_boolean.nattlage` and the defaults. After a room
-works, delete its old automation(s).
+`input_select.hemmalage`, **Night mode** `input_boolean.nattlage`, the four global brightness
+helpers (`input_number.ljusstyrka_morgon`, `_dag`, `_kvall`, `_natt`) and the defaults. After a
+room works, delete its old automation(s).
 
 | Room | Lights | Door | Motion | Room-specific settings | Replaces |
 |---|---|---|---|---|---|
@@ -88,9 +100,9 @@ works, delete its old automation(s).
 | Serverrummet | `light.lampa_serverrummet_taklampa_rack` | `binary_sensor.sensor_serverrummet_dorrsensor_dorren_contact` | `binary_sensor.sensor_serverrummet_rorelsevakt_serverrack_occupancy` (fix the PIR first) | notify (was missing), "Serverrumsdörren är öppen, stäng den gärna!" | *Serverrummet taklampa* |
 | Toaletten nere | `light.lampa_toeletten_nere_taklampa` | add when the door sensor is installed | `binary_sensor.sensor_toaletten_nere_rorelsevakt_occupancy` | until the door sensor exists: motion off delay 300 | *Toaletten nere Auto belysning* |
 | Tvättstugan | `light.lampa_tvattstugan_taklampa` | — | `binary_sensor.presence_sensor_1_presence` (mmWave) | motion off delay 30 | *Tvättstugan taklampa TEST* |
-| Gillestugan | `light.lampor_gillestuga_tak` | `binary_sensor.gillestugan_dorr_dorr` | — (sensors planned) | Dag 80 % | *Dörrsensor Gillestugan* |
-| Relax | `light.lampa_relaxen_taklampa` | `binary_sensor.relax_dorrsensor_dorr` | — | Dag 85 % | *Dörrsensor Relax* |
-| Hallen nere | `light.lampor_hallen_nere_tak` | — | `binary_sensor.sensor_hallen_nere_rorelsevakt_trappen_occupancy`, `binary_sensor.sensor_hallen_nere_rorelsevakt_gillestugan_occupancy` | Kväll 100 % (dimming should follow Nattläge only); motion off delay 120; manual hold 20; transition off 10 | *Hallen Nere automatiska lampor*, *Hallen nere - manuell ljusstyrka pausar rörelse* (and `timer.hallen_nere_manuell_paus` can be deleted) |
+| Gillestugan | `light.lampor_gillestuga_tak` | `binary_sensor.gillestugan_dorr_dorr` | — (sensors planned) | Dag: no helper, fixed 80 % | *Dörrsensor Gillestugan* |
+| Relax | `light.lampa_relaxen_taklampa` | `binary_sensor.relax_dorrsensor_dorr` | — | Dag: no helper, fixed 85 % | *Dörrsensor Relax* |
+| Hallen nere | `light.lampor_hallen_nere_tak` | — | `binary_sensor.sensor_hallen_nere_rorelsevakt_trappen_occupancy`, `binary_sensor.sensor_hallen_nere_rorelsevakt_gillestugan_occupancy` | Kväll: no helper, fixed 100 % (dimming should follow Nattläge only); motion off delay 120; manual hold 20; transition off 10 | *Hallen Nere automatiska lampor*, *Hallen nere - manuell ljusstyrka pausar rörelse* (and `timer.hallen_nere_manuell_paus` can be deleted) |
 
 Door-only rooms (Gillestugan, Relax): closing the door from inside turns the light off, as before.
 Press the room's button to turn it back on; the light then stays on until the door is opened and
@@ -98,6 +110,9 @@ closed again. Adding a motion sensor later makes the room wasp-in-a-box without 
 
 ## Changelog
 
+- **v1.1.0**: Optional global brightness helper per mode (`input_number.ljusstyrka_*`), overriding
+  the fixed value; empty or unavailable helper → fixed value. Existing automations are unaffected
+  (the new inputs default to empty).
 - **v1.0.0**: First version. Replaces `door_activated_lights` (v0.9.x) with: wasp-in-a-box, motion-only
   rooms, a door-left-open turn-off that motion events can't cancel, manual hold, brightness per house
   mode, optional lux threshold, and a periodic safety-net check.
