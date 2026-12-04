@@ -1,7 +1,7 @@
 # Hallway welcome lights: lit while dark, someone is home and Nattläge is off
 
 File: [`blueprints/automations/hallway_welcome_lights.yaml`](../../blueprints/automations/hallway_welcome_lights.yaml)
-Current version: **v0.4.0**
+Current version: **v0.5.0**
 
 Keeps a room lit while it's dark, the house is occupied and Nattläge is off. Used for
 *Hallen uppe*: the main entrance and the critical path to every room, with no motion sensor.
@@ -22,10 +22,15 @@ All triggers require the house to be occupied (arrival makes it occupied).
 | Global mode → **Natt** (Nattläge) | — | nothing: the house's all-off (`script.lampor`) turns the room off |
 | Global mode leaves **Natt** (Nattläge off) | dark | new mode's scene: **Morgon** after *Morgon från*, Kväll before |
 | Global mode changes otherwise (e.g. Kväll → Morgon at *Morgon från*) | dark, room off | new mode's scene |
-| **Sunrise** | — | off, by *Turn off lights at sunrise* (the hallway ceiling is labelled Kvällslampor) |
+| **Sunrise** (± offset) | *Turn off at sunrise* on, a light in the room on | **off**, fading over *Sunrise fade-out* (900 s); also if someone set the light |
 
-Leaving Natt ignores the "room on" rule: it means people are up. The other triggers never change
-a light someone has set. The room's Natt scene is only used from its Hue remote.
+Leaving Natt ignores the "room on" rule: it means people are up. Sunrise turns the room off
+whoever turned it on. The other triggers never change a light someone has set.
+
+**Whatever turns the room on also turns it off**: the room needs no label for the house's sunrise
+automation. At sunrise only the area's outermost lights that are on get the command (a light that
+is a member of another light group in the area is left to that group), so each bulb gets one
+command. For Hallen uppe that's `light.hallen_uppe_taklampor`, which reaches all six bulbs. The room's Natt scene is only used from its Hue remote.
 
 Only the transition from empty to occupied counts as an arrival. If someone is already home, a
 later arrival doesn't trigger it: whoever is home manages the lights. Guests are treated like
@@ -59,15 +64,18 @@ If no scene matches, a warning is logged (logger `blueprints.hallway_welcome_lig
 | Variant to apply | number (1–10) | 1 | 1 |
 | Night mode toggle | `input_boolean` | none | `input_boolean.nattlage` |
 | Sunset offset | `HH:MM:SS`, may be negative | `00:00:00` | `00:00:00` |
+| Turn off at sunrise | boolean | on | on |
+| Sunrise offset | `HH:MM:SS`, may be negative | `00:00:00` | `00:00:00` |
+| Sunrise fade-out | seconds (0–1800) | 900 | 900 |
 | Scene transition | seconds | 2 | 2 |
 
 ## Setup for Hallen uppe
 
 - `light.hallen_uppe_taklampor` is **not** in `scene.kvallsbelysning_inne`: this blueprint is the
   only automation turning the hallway on.
-- `light.hallen_uppe_taklampor` has the **Kvällslampor** label, so *Turn off lights at sunrise*
-  turns it off (see [presence and modes](../presence-and-modes.md#sunrise-automationturn_off_lights_at_sunrise)).
-  It is **not** labelled Nattlampor: that would also keep it on when the house is left.
+- `light.hallen_uppe_taklampor` has **no** Kvällslampor or Nattlampor label: this blueprint turns
+  it off at sunrise, and the house's all-off (`script.lampor`) turns it off in Nattläge and when
+  the house is left.
 - Each mode needs a working scene in the area: `scene.01_hallen_uppe_daglage` (Dag),
   `scene.01_hallen_uppe_morgon` (Morgon), `scene.01_hallen_uppe_kvallslage_default` /
   `scene.02_hallen_uppe_mysigare_ljus` (Kväll), `scene.01_hallen_uppe_nattlage_default` (Natt,
@@ -83,6 +91,10 @@ If no scene matches, a warning is logged (logger `blueprints.hallway_welcome_lig
   `scene.kvallsbelysning_inne` did at sunset), this blueprint sees the light as already on and
   skips, so the room's mode/variant helpers aren't reset and the remote continues from a stale
   mode. Keep the hallway out of other automations.
+- **Zigbee2MQTT groups** don't list their members in HA, so the sunrise turn-off can't tell that
+  a Z2M group light and its bulbs in the same area are the same lamp, and sends to both. Keep
+  either the group or its bulbs in the area, not both. Hallen uppe uses HA groups, whose members
+  are detected.
 - The `default_mode` and `scenes_by_mode` templates are duplicated from `hue_remote_v2.yaml`;
   change both blueprints together.
 
@@ -96,7 +108,15 @@ YAML*) and save. The *House occupied sensor* defaults to `binary_sensor.huset_ar
 From **v0.2.0** or **v0.3.0**: nothing to change. (v0.3.0's *Delay before the Natt scene* input
 is gone; if you set it, remove the `night_delay` line.)
 
+From **v0.4.0**: nothing to change; the sunrise inputs default to on, 00:00:00 and 900 s. Then
+remove the **Kvällslampor** label from `light.hallen_uppe_taklampor`, so the room isn't also
+turned off by *Turn off lights at sunrise* (two commands per bulb at the same moment).
+
 ## Changelog
+
+- **v0.5.0**: Turns the room off at sunrise (optional, with offset and fade-out), so the room
+  needs no Kvällslampor label. Only the outermost lights that are on get the command, so each bulb
+  gets one command.
 
 - **v0.4.0**: The room stays **off in Nattläge** (only Nattlampor are on at night): the Natt
   trigger and its delay input are removed, and mode changes are ignored while night mode is on.
