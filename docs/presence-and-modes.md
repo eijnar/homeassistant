@@ -8,7 +8,7 @@ this repo; this page is their documentation. Update it whenever one of them chan
 person.* (Settings → People) ──► binary_sensor.anvandare_hemma ──┐
 input_boolean.gastlage (manual) ─────────────────────────────────┴──► binary_sensor.huset_ar_besatt
 
-sun + input_boolean.nattlage ──► Hemläge sync ──► input_select.hemmalage (Morgon/Dag/Kväll/Natt)
+sun + input_boolean.nattlage ──► Hemläge ──► input_select.hemmalage (Morgon/Dag/Kväll/Natt)
 ```
 
 ## Presence
@@ -130,23 +130,45 @@ With Gästläge off, guest rooms are treated like any other room.
 
 ## House mode
 
+**Rule:** every helper has one automation that writes it (plus manual changes). Everything else
+only reads it.
+
 | Entity | Options / type | Written by |
 |---|---|---|
-| `input_select.hemmalage` ("Hemmaläge") | Morgon, Dag, Kväll, Natt | *Hemläge - Synca läge*, *Nattläge - Aktivera efter fördröjning* |
-| `input_boolean.nattlage` ("Nattläge") | toggle | manual; turned **off** by *StrumpTelefon* and *Turn off lights at sunrise* |
+| `input_select.hemmalage` ("Hemmaläge") | Morgon, Dag, Kväll, Natt | *Hemläge* only |
+| `input_boolean.nattlage` ("Nattläge") | toggle | manual (your intention); turned **off** in the morning by *StrumpTelefon* and *Turn off lights at sunrise* |
 | `input_boolean.tyst_lage` ("Tyst läge") | toggle | *Tyst läge*: on when Annika comes home, off when she leaves |
-| `timer.nattlage_grace` | 30 s | *Nattläge - Fördröjning* |
 
-**Hemläge - Synca läge** runs every 10 min, at HA start, when Nattläge changes, and at
-sunrise +30 min / sunset −30 min:
+### Hemläge (`automation.hemlage`)
 
-1. Nattläge on → **Natt**.
+The only writer of `hemmalage`. Recalculates at HA start, when Nattläge has been on for 30 s,
+when Nattläge turns off, at sunset −30 min, at midnight and at sunrise +30 min:
+
+1. Nattläge on **for 30 s** (the grace period: switching it off again within 30 s does nothing)
+   → **Natt**, at any time of day. After an HA restart Natt is kept without a new grace period,
+   so a restart at night doesn't flip the mode and re-run *Lampor - Nattläge*.
 2. Otherwise, from 30 min before sunset until midnight → **Kväll**.
 3. Otherwise, from midnight until 30 min after sunrise → **Morgon**.
 4. Otherwise → **Dag**.
 
+The grace period comes from the trigger (`for: 30 s`), so no timer helper is needed.
+
 **When hemmalage becomes Natt**, *Lampor - Nattläge* runs `script.lampor` and then activates
 `scene.koket_nattlage` and `scene.nattlage`.
+
+### How the Hue remotes use it
+
+[Hue Remote V2](blueprints/hue_remote_v2.md) reads `hemmalage` for the scene **On** applies,
+but maps Morgon and Kväll to *Twilight* and then picks Morgon or Kväll scenes **by the clock**
+(06:00–11:59 Morgon, otherwise Kväll):
+
+| Time (winter) | `hemmalage` | On gives |
+|---|---|---|
+| 00:00–05:59 | Morgon | Kväll scenes |
+| 06:00 – sunrise +30 min | Morgon | Morgon scenes |
+| sunrise +30 min – sunset −30 min | Dag | Dag scenes |
+| sunset −30 min – 23:59 | Kväll | Kväll scenes |
+| Nattläge on (after 30 s) | Natt | Natt scenes |
 
 ## Global tuning helpers
 
@@ -168,10 +190,10 @@ Changes are made one step at a time. This page is updated as each is done.
 |---|---|---|
 | ✔ 1 | Guest protection had no effect (no entity had the `guest` label); `tillat_gastrumsautomationer` was unused. | Done: area label + `script.lampor` reads area labels; sensor deleted. |
 | ✔ 3 | A forgotten Gästläge → *Lämna hemmet* locks and turns off all lights with guests inside. | Done: `aktivitet_inomhus` (doors only, because of pets) delays "all off" until 15 min without activity; locking stays immediate; `from: on` and `mode: restart` added. |
-| 4 | *Hemläge sync* sets Natt immediately when Nattläge turns on, bypassing the 30 s grace timer; *Nattläge - Fördröjning* turns off `input_boolean.nattlage_aktivt`, which doesn't exist. | One automation owns Nattläge → grace → Natt. |
+| ✔ 4 | *Hemläge sync* set Natt immediately when Nattläge turned on, bypassing the 30 s grace timer; *Nattläge - Fördröjning* turned off `input_boolean.nattlage_aktivt`, which doesn't exist; two automations wrote `hemmalage` and disagreed in daylight. | Done: one automation *Hemläge* replaces *Hemläge - Synca läge*, *Nattläge - Fördröjning*, *Nattläge - Aktivera efter fördröjning* and `timer.nattlage_grace`. Natt at any time of day after 30 s grace. |
 | 5 | *Komma hem* never runs: its condition (`huset_ar_besatt` off) contradicts its trigger. It also sets the hallway light. | Remove the condition and the hallway step. |
 | 6 | *Turn off lights at sunrise* fades out occupied rooms. | Only turn off empty rooms. |
-| 7 | Without Nattläge, hemmalage is **Morgon from midnight**, so rooms light at Morgon brightness at night (e.g. when only guests are home). | Automatic Natt at a set time when Nattläge isn't set. |
+| 7 | Without Nattläge, hemmalage is **Morgon from midnight**, so rooms light at Morgon brightness at night (e.g. when only guests are home). | Automatic Natt at a set time when Nattläge isn't set, as a new branch in *Hemläge*. **Changes the Hue remotes:** On gives Natt scenes after that time. |
 | 8 | [Room lights](blueprints/room_lights.md) sets brightness per automation instead of globally. | v1.1: optional global brightness helpers. |
 | – | `scene.kvallsbelysning_inne` includes `light.hallen_uppe_taklampor` and races the welcome lights at sunset. | Remove the hallway from the scene. |
 | – | *Lampor - Nattläge* has a `godmorgon` trigger with no action. | Remove the trigger. |
