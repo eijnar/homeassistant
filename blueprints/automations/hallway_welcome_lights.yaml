@@ -1,23 +1,23 @@
 blueprint:
-  name: "Hallway welcome lights - arrival + sunset (Area + Labels) v0.1.0"
+  name: "Hallway welcome lights - arrival + sunset (Area + Labels) v0.2.0"
   description: >
-    Turns on a room's lights when someone arrives home after dark, and at sunset when someone
-    is home. Uses the same mode/variant scene logic as "Hue Remote V2": the room mode is reset
-    to the default from the global mode helper (Morgon/Kväll -> Twilight), the variant to the
+    Turns on a room's lights when the house becomes occupied after dark, and at sunset when the
+    house is occupied. Occupancy comes from one sensor (residents + guests).
+    Uses the same mode/variant scene logic as "Hue Remote V2": the room mode is reset to the default from the global mode helper (Morgon/Kväll -> Twilight), the variant to the
     default, and the matching labelled scene is applied.
 
-    Never overrides: does nothing if any light in the area is already on, or if guest mode or
-    night mode is on.
+    Never overrides: does nothing if any light in the area is already on, or if night mode is on.
   domain: automation
 
   input:
-    persons:
-      name: "People"
-      description: "Arrival of any of these triggers the lights; at sunset at least one must be home."
+    occupancy_sensor:
+      name: "House occupied sensor"
+      description: >
+        on = someone (resident or guest) is home. The single place where people are managed.
+      default: binary_sensor.huset_ar_besatt
       selector:
         entity:
-          domain: person
-          multiple: true
+          domain: binary_sensor
 
     target_area:
       name: "Target area (room)"
@@ -54,14 +54,6 @@ blueprint:
           step: 1
           mode: box
 
-    guest_mode:
-      name: "Guest mode toggle (optional)"
-      description: "When on, the automation does nothing."
-      default: ""
-      selector:
-        entity:
-          domain: input_boolean
-
     night_mode:
       name: "Night mode toggle (optional)"
       description: "When on, the automation does nothing."
@@ -91,9 +83,9 @@ mode: single
 
 trigger:
   - platform: state
-    entity_id: !input persons
-    to: "home"
-    not_from: ["unknown", "unavailable"]
+    entity_id: !input occupancy_sensor
+    from: "off"
+    to: "on"
     id: arrival
 
   - platform: sun
@@ -102,13 +94,12 @@ trigger:
     id: sunset
 
 variables:
-  persons: !input persons
+  occupancy_sensor: !input occupancy_sensor
   area_id: !input target_area
   mode_helper: !input mode_helper
   variant_helper: !input variant_helper
   global_mode_helper: !input global_mode_helper
   default_variant: !input default_variant
-  guest_mode: !input guest_mode
   night_mode: !input night_mode
   transition: !input transition
 
@@ -116,8 +107,7 @@ variables:
     {% set lights = area_entities(area_id) | select('match', '^light\\.') | list %}
     {{ (expand(lights) | selectattr('state','eq','on') | list | count) > 0 }}
 
-  anyone_home: >-
-    {{ expand(persons) | selectattr('state','eq','home') | list | count > 0 }}
+  anyone_home: "{{ is_state(occupancy_sensor, 'on') }}"
 
   # Keep in sync with hue_remote_v2.yaml
   default_mode: >-
@@ -146,10 +136,9 @@ variables:
 condition:
   # Never override lights someone has already set.
   - "{{ not any_lights_on }}"
-  # Guest mode / night mode off (or not configured).
-  - "{{ guest_mode in ['', none] or not is_state(guest_mode, 'on') }}"
+  # Night mode off (or not configured).
   - "{{ night_mode in ['', none] or not is_state(night_mode, 'on') }}"
-  # Arrival: only after dark. Sunset: only if someone is home.
+  # Arrival (house became occupied): only after dark. Sunset: only if the house is occupied.
   - "{{ (trigger.id == 'arrival' and is_state('sun.sun', 'below_horizon'))
         or (trigger.id == 'sunset' and anyone_home) }}"
 
