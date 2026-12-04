@@ -1,5 +1,5 @@
 blueprint:
-  name: "Room lights - door / motion / wasp-in-a-box + manual override v1.0.0"
+  name: "Room lights - door / motion / wasp-in-a-box + manual override v1.1.0"
   description: >
     Automatic lights for a room with any combination of door sensors and motion/presence sensors.
 
@@ -12,7 +12,8 @@ blueprint:
 
     Never overrides: lights are only turned on if they are off. A manual change (button, app,
     dashboard) pauses motion-based turn-off for the manual hold time.
-    Brightness follows the house mode (Morgon/Dag/Kväll/Natt) and night mode.
+    Brightness follows the house mode (Morgon/Dag/Kväll/Natt) and night mode. Each mode can read a
+    global input_number helper (tune all rooms in one place) or use a fixed value for this room.
   domain: automation
 
   input:
@@ -104,32 +105,60 @@ blueprint:
         entity:
           domain: input_boolean
 
+    brightness_morgon_helper:
+      name: "Brightness Morgon: global helper (optional)"
+      description: "input_number in %, e.g. input_number.ljusstyrka_morgon. Overrides the fixed value below. Leave empty to use the fixed value."
+      default: ""
+      selector:
+        entity:
+          domain: input_number
     brightness_morgon:
-      name: Brightness Morgon
+      name: "Brightness Morgon: fixed value"
       default: 70
       selector:
         number:
           min: 1
           max: 100
           unit_of_measurement: "%"
+    brightness_dag_helper:
+      name: "Brightness Dag: global helper (optional)"
+      description: "input_number in %, e.g. input_number.ljusstyrka_dag. Overrides the fixed value below. Leave empty to use the fixed value."
+      default: ""
+      selector:
+        entity:
+          domain: input_number
     brightness_dag:
-      name: Brightness Dag (also used without a house mode)
+      name: "Brightness Dag: fixed value (Dag is also used without a house mode)"
       default: 100
       selector:
         number:
           min: 1
           max: 100
           unit_of_measurement: "%"
+    brightness_kvall_helper:
+      name: "Brightness Kväll: global helper (optional)"
+      description: "input_number in %, e.g. input_number.ljusstyrka_kvall. Overrides the fixed value below. Leave empty to use the fixed value."
+      default: ""
+      selector:
+        entity:
+          domain: input_number
     brightness_kvall:
-      name: Brightness Kväll
+      name: "Brightness Kväll: fixed value"
       default: 60
       selector:
         number:
           min: 1
           max: 100
           unit_of_measurement: "%"
+    brightness_natt_helper:
+      name: "Brightness Natt: global helper (optional)"
+      description: "input_number in %, e.g. input_number.ljusstyrka_natt. Overrides the fixed value below. Leave empty to use the fixed value."
+      default: ""
+      selector:
+        entity:
+          domain: input_number
     brightness_natt:
-      name: Brightness Natt / night mode
+      name: "Brightness Natt / night mode: fixed value"
       default: 10
       selector:
         number:
@@ -243,6 +272,10 @@ variables:
   b_dag: !input brightness_dag
   b_kvall: !input brightness_kvall
   b_natt: !input brightness_natt
+  h_morgon: !input brightness_morgon_helper
+  h_dag: !input brightness_dag_helper
+  h_kvall: !input brightness_kvall_helper
+  h_natt: !input brightness_natt_helper
   lux_sensor: !input lux_sensor
   lux_threshold: !input lux_threshold
   manual_hold: !input manual_hold
@@ -304,7 +337,15 @@ variables:
     {% else %}
       {% set m = 'Dag' %}
     {% endif %}
-    {{ {'Morgon': b_morgon, 'Dag': b_dag, 'Kväll': b_kvall, 'Natt': b_natt}.get(m, b_dag) | int }}
+    {% set fixed = {'Morgon': b_morgon, 'Dag': b_dag, 'Kväll': b_kvall, 'Natt': b_natt} %}
+    {% set helper = {'Morgon': h_morgon, 'Dag': h_dag, 'Kväll': h_kvall, 'Natt': h_natt} %}
+    {% if m not in fixed %}{% set m = 'Dag' %}{% endif %}
+    {% set h = helper[m] %}
+    {% if h not in ['', none] and is_number(states(h)) %}
+      {{ [[states(h) | float | round(0) | int, 1] | max, 100] | min }}
+    {% else %}
+      {{ fixed[m] | int }}
+    {% endif %}
 
 # Gate per trigger, so triggers that should do nothing don't restart (cancel) a running check.
 conditions:

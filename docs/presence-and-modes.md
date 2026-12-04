@@ -219,8 +219,12 @@ With *Morgon från* at 06:00, the remote's clock rule and `hemmalage` agree.
 | Entity | Value | Used by |
 |---|---|---|
 | `input_datetime.morgon_fran` ("Morgon från") | 06:00 (time only) | *Hemläge*: end of the night's Kväll, start of Morgon |
-| `input_number.day_brightness` | 100 % | `door_activated_lights` automations (deprecated) |
-| `input_number.night_brightness` | 10 % | `door_activated_lights` automations (deprecated) |
+| `input_number.ljusstyrka_morgon` ("Ljusstyrka Morgon") | 70 % | [Room lights](blueprints/room_lights.md) v1.1: brightness in Morgon |
+| `input_number.ljusstyrka_dag` ("Ljusstyrka Dag") | 100 % | Room lights: brightness in Dag (and without a house mode) |
+| `input_number.ljusstyrka_kvall` ("Ljusstyrka Kväll") | 60 % | Room lights: brightness in Kväll |
+| `input_number.ljusstyrka_natt` ("Ljusstyrka Natt") | 10 % | Room lights: brightness in Natt / Nattläge |
+| `input_number.day_brightness` | 100 % | `door_activated_lights` automations (deprecated); delete when the last room is migrated |
+| `input_number.night_brightness` | 10 % | `door_activated_lights` automations (deprecated); delete when the last room is migrated |
 | `input_number.door_open_timeout` | 15 min | `door_activated_lights` automations (deprecated) |
 | `input_number.presence_timeout` | 5 | leftover input in two automations, not read |
 
@@ -239,7 +243,7 @@ Changes are made one step at a time. This page is updated as each is done.
 | ✔ 5 | *Komma hem* never ran (last in Feb): its condition (`huset_ar_besatt` off) contradicted its trigger, so e.g. the patio overhang stayed off after coming home after dark. It also set the hallway light. | Done: trigger `off → on`, condition removed, hallway step removed (welcome lights own it), new condition "only when dark". |
 | ✔ 6 | *Turn off lights at sunrise* faded out every light in the lower floor, Garderob, Hallen uppe, kitchen, bedroom, living room and stairs, even in use. Context-based "only lights the house turned on" isn't possible: several lights lose the automation context. | Done: label-based, only Kvällslampor + Nattlampor (not Auto). Also catches two Nattlampor stair lamps the old area list missed. |
 | ✔ 7 | Without Nattläge, hemmalage was **Morgon from midnight**, so rooms lit at Morgon brightness at night (e.g. when only guests are home). | Done: Kväll lasts until *Morgon från* (06:00, new helper). Automatic Natt was rejected: Natt triggers all-off, the bedroom's goodnight scene and the purifier, so it stays tied to Nattläge. The Hue remotes are unchanged. |
-| 8 | [Room lights](blueprints/room_lights.md) sets brightness per automation instead of globally. | v1.1: optional global brightness helpers. |
+| ✔ 8 | [Room lights](blueprints/room_lights.md) set brightness per automation instead of globally. | Done: v1.1 reads the four `input_number.ljusstyrka_*` helpers; a room can keep a fixed value for a mode by leaving that helper empty. |
 | – | `scene.kvallsbelysning_inne` includes `light.hallen_uppe_taklampor` and races the welcome lights at sunset. | Remove the hallway from the scene. |
 | – | *Lampor - Nattläge* has a `godmorgon` trigger with no action. | Remove the trigger. |
 | – | Pets trigger the motion/presence sensors (Hallen nere, Tvättstugan mmWave, Sovrummet FP2), so they may turn lights on, e.g. at night. | Open question: is it a problem in practice? |
