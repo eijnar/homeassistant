@@ -29,10 +29,69 @@ runs as normal even if no resident is home.
 
 | Consumer | How |
 |---|---|
-| *Lämna hemmet* | `huset_ar_besatt` off for 10 s → lock the front door, run `script.lampor` |
+| *Lämna hemmet* | `huset_ar_besatt` on → off for 10 s → lock the front door; run `script.lampor` once there's no indoor activity (see below) |
 | *Komma hem* | `huset_ar_besatt` → on (see known issues) |
 | *Sovrum - Närvarostyrd scen* | condition `huset_ar_besatt` on |
 | [Hallway welcome lights](blueprints/hallway_welcome_lights.md) | arrival = `huset_ar_besatt` off → on; sunset only if on |
+
+## Indoor activity (safety net)
+
+Gästläge is manual and can be forgotten. To avoid turning off all lights on guests nobody told
+the house about, *Lämna hemmet* also looks at **indoor activity**.
+
+| Entity | Type | Meaning |
+|---|---|---|
+| Label **Aktivitet** (ID `aktivitet`) | label | Sensors that show **people, not pets**. Only this label decides what counts. |
+| `binary_sensor.aktivitet_inomhus` ("Aktivitet inomhus") | template helper, occupancy | On when a labelled sensor changed within the last 15 min, or a labelled motion/presence sensor is on. |
+
+Template:
+
+```jinja
+{% set ns = namespace(active=false) %}
+{% for s in expand(label_entities('aktivitet')) %}
+  {% if s.domain == 'binary_sensor' and s.state in ['on', 'off'] %}
+    {% if (s.state == 'on' and s.attributes.get('device_class') in ['motion', 'occupancy', 'presence'])
+          or (now() - s.last_changed) < timedelta(minutes=15) %}
+      {% set ns.active = true %}
+    {% endif %}
+  {% endif %}
+{% endfor %}
+{{ ns.active }}
+```
+
+- **Labelled today:** the nine interior doors (Gillestugan, Relax, Badrummet, Pannrummet,
+  Serverrummet, Garderoben, Fermenteringsrummet, Sovrummet, Sovrummet altandörr).
+- **Not labelled:** motion/presence sensors (the pets trigger them), the front door (opening it
+  is how you leave), the doorbell, the air purifier's filter door.
+- A door stuck open doesn't count; only a change does. Unavailable sensors are ignored. For 15 min
+  after an HA restart every sensor looks freshly changed, so the sensor is on.
+- A motion sensor pets can't reach (or a pet-immune one) can be given the label later; it then
+  counts while it detects motion.
+
+### Lämna hemmet
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.huset_ar_besatt
+    from: "on"
+    to: "off"
+    for: { seconds: 10 }
+actions:
+  - action: lock.lock                       # always, immediately
+    target: { entity_id: lock.huvudentre }
+  - wait_template: "{{ is_state('binary_sensor.aktivitet_inomhus', 'off') }}"
+    timeout: "04:00:00"                     # 4 h of door activity = people live here: give up
+    continue_on_timeout: false
+  - condition: state                        # someone came back meanwhile: do nothing
+    entity_id: binary_sensor.huset_ar_besatt
+    state: "off"
+  - action: script.lampor
+mode: restart                               # leaving again while waiting locks again
+```
+
+Because you usually open or close a door just before leaving, "all off" typically happens about
+15 min after leaving. No notification is sent: activity while away may be the pets.
 
 ## Guest rooms
 
@@ -65,6 +124,7 @@ With Gästläge off, guest rooms are treated like any other room.
 | Auto (`auto`) | `script.lampor` | Lights controlled by their own automation; never turned off by "all off". |
 | Nattlampor (`nightlight`) | `script.lampor` | Night lights; left on by "all off". |
 | Gäster (`guest`) | `script.lampor` | Guest rooms/lights, see above. |
+| Aktivitet (`aktivitet`) | `binary_sensor.aktivitet_inomhus` | Sensors that show people, not pets, see above. |
 | Dag / Morgon / Kväll / Natt | [Hue Remote V2](blueprints/hue_remote_v2.md), [welcome lights](blueprints/hallway_welcome_lights.md) | Scene labels per mode. |
 | Utomhus, Semester, Kvällslampor | — | Not read by any automation today. |
 
@@ -107,7 +167,7 @@ Changes are made one step at a time. This page is updated as each is done.
 | # | Issue | Plan |
 |---|---|---|
 | ✔ 1 | Guest protection had no effect (no entity had the `guest` label); `tillat_gastrumsautomationer` was unused. | Done: area label + `script.lampor` reads area labels; sensor deleted. |
-| 3 | A forgotten Gästläge → *Lämna hemmet* locks and turns off all lights with guests inside. | Only turn off lights if no indoor motion for ~15 min; locking stays immediate. |
+| ✔ 3 | A forgotten Gästläge → *Lämna hemmet* locks and turns off all lights with guests inside. | Done: `aktivitet_inomhus` (doors only, because of pets) delays "all off" until 15 min without activity; locking stays immediate; `from: on` and `mode: restart` added. |
 | 4 | *Hemläge sync* sets Natt immediately when Nattläge turns on, bypassing the 30 s grace timer; *Nattläge - Fördröjning* turns off `input_boolean.nattlage_aktivt`, which doesn't exist. | One automation owns Nattläge → grace → Natt. |
 | 5 | *Komma hem* never runs: its condition (`huset_ar_besatt` off) contradicts its trigger. It also sets the hallway light. | Remove the condition and the hallway step. |
 | 6 | *Turn off lights at sunrise* fades out occupied rooms. | Only turn off empty rooms. |
@@ -115,3 +175,4 @@ Changes are made one step at a time. This page is updated as each is done.
 | 8 | [Room lights](blueprints/room_lights.md) sets brightness per automation instead of globally. | v1.1: optional global brightness helpers. |
 | – | `scene.kvallsbelysning_inne` includes `light.hallen_uppe_taklampor` and races the welcome lights at sunset. | Remove the hallway from the scene. |
 | – | *Lampor - Nattläge* has a `godmorgon` trigger with no action. | Remove the trigger. |
+| – | Pets trigger the motion/presence sensors (Hallen nere, Tvättstugan mmWave, Sovrummet FP2), so they may turn lights on, e.g. at night. | Open question: is it a problem in practice? |
