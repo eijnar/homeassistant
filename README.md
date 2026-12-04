@@ -1,0 +1,29 @@
+# Home Assistant blueprints
+
+Automation blueprints for my Home Assistant installation (Home Assistant OS).
+
+| Blueprint | File | Docs |
+|---|---|---|
+| Hue Remote V2: mode/variant scenes per room | [`blueprints/automations/hue_remote_v2.yaml`](blueprints/automations/hue_remote_v2.yaml) | [docs/blueprints/hue_remote_v2.md](docs/blueprints/hue_remote_v2.md) |
+| Room lights: door, night mode and optional occupancy | [`blueprints/automations/door_activated_lights.yaml`](blueprints/automations/door_activated_lights.yaml) | [docs/blueprints/door_activated_lights.md](docs/blueprints/door_activated_lights.md) |
+
+## Installing a blueprint
+
+In Home Assistant go to **Settings → Automations & scenes → Blueprints → Import blueprint**
+and paste the raw GitHub URL of the YAML file, for example:
+
+```
+https://raw.githubusercontent.com/eijnar/homeassistant/main/blueprints/automations/hue_remote_v2.yaml
+```
+
+To pick up a newer version, re-import from the same URL; HA asks whether to overwrite.
+Then create an automation from the blueprint and fill in the inputs described in its docs page.
+
+## Setup
+
+- [Connecting Claude Code to Home Assistant (MCP)](docs/mcp-setup.md)
+
+## Contributing
+
+See [CLAUDE.md](CLAUDE.md) for the workflow: every change goes on its own branch from `main`
+and is merged by pull request, with documentation updated in the same change.
