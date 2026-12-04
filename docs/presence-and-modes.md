@@ -126,7 +126,7 @@ With Gästläge off, guest rooms are treated like any other room.
 | Gäster (`guest`) | `script.lampor` | Guest rooms/lights, see above. |
 | Aktivitet (`aktivitet`) | `binary_sensor.aktivitet_inomhus` | Sensors that show people, not pets, see above. |
 | Dag / Morgon / Kväll / Natt | [Hue Remote V2](blueprints/hue_remote_v2.md), [welcome lights](blueprints/hallway_welcome_lights.md) | Scene labels per mode. |
-| Kvällslampor (`kvallslampor`) | *Turn off lights at sunrise* | Lights the house turns off at sunrise: the mood lights (stair wall lights, kitchen window lamps, bedroom window lamp) and the Hallen uppe ceiling. |
+| Kvällslampor (`kvallslampor`) | *Turn off lights at sunrise* | Lights the house turns off at sunrise: the mood lights (stair wall lights, kitchen window lamps, bedroom window lamp). To be replaced by the scenes (see planned steps). |
 | Utomhus, Semester | — | Not read by any automation today. |
 
 ## Scenes and automations
@@ -211,9 +211,8 @@ ceiling, computer room, Gillestugan).
 To let the house turn a lamp off in the morning, give it the Kvällslampor (or Nattlampor) label.
 
 Consequences:
-- The **Hallen uppe ceiling** (Kvällslampor) is lit while it's dark, someone is home and Nattläge
-  is off (see [welcome lights](blueprints/hallway_welcome_lights.md)), so it can be on in the
-  morning; it's turned off here at sunrise.
+- The **Hallen uppe ceiling** is not handled here: the [welcome lights](blueprints/hallway_welcome_lights.md)
+  turn it on while it's dark (also in the morning) and off at sunrise themselves.
 - **Auto rooms** are no longer turned off at sunrise as a fallback. A room whose own automation
   fails to turn its light off (e.g. *Toaletten nere Auto belysning*, which only reacts to sensor
   changes) stays lit until it is migrated to [Room lights](blueprints/room_lights.md), whose
@@ -264,8 +263,9 @@ Changes are made one step at a time. This page is updated as each is done.
 | ✔ 6 | *Turn off lights at sunrise* faded out every light in the lower floor, Garderob, Hallen uppe, kitchen, bedroom, living room and stairs, even in use. Context-based "only lights the house turned on" isn't possible: several lights lose the automation context. | Done: label-based, only Kvällslampor + Nattlampor (not Auto). Also catches two Nattlampor stair lamps the old area list missed. |
 | ✔ 7 | Without Nattläge, hemmalage was **Morgon from midnight**, so rooms lit at Morgon brightness at night (e.g. when only guests are home). | Done: Kväll lasts until *Morgon från* (06:00, new helper). Automatic Natt was rejected: Natt triggers all-off, the bedroom's goodnight scene and the purifier, so it stays tied to Nattläge. The Hue remotes are unchanged. |
 | ✔ 8 | [Room lights](blueprints/room_lights.md) set brightness per automation instead of globally. | Done: v1.1 reads the four `input_number.ljusstyrka_*` helpers; a room can keep a fixed value for a mode by leaving that helper empty. |
-| ✔ – | `scene.kvallsbelysning_inne` included `light.hallen_uppe_taklampor` and raced the welcome lights at sunset. The hallway was also dark at night (Nattläge turned it off) and in the morning before sunrise. | Done: hallway removed from the scene; welcome lights v0.4 keep it lit while dark outside Nattläge (Kväll, Morgon); off in Nattläge; Kvällslampor label turns it off at sunrise. |
+| ✔ – | `scene.kvallsbelysning_inne` included `light.hallen_uppe_taklampor` and raced the welcome lights at sunset. The hallway was also dark at night (Nattläge turned it off) and in the morning before sunrise. | Done: hallway removed from the scene; welcome lights v0.4 keep it lit while dark outside Nattläge (Kväll, Morgon); off in Nattläge; turned off at sunrise by the welcome lights themselves (v0.5). |
 | ✔ – | The Hallen uppe Natt and Morgon scenes referenced light entities that no longer existed, so they lit nothing (also from the Hue remote). | Done: re-saved with `light.hallen_uppe_taklampor`. |
-| – | `light.lampa_trappen_vanster_new` and `light.lampa_trappen_hoger_new` are labelled Nattlampor, but no night scene turns them on (they're only left on if already on). | Add them to `scene.nattlage`, or remove the label. |
+| – | Two lists describe the same lights: the Nattlampor/Kvällslampor labels (what the all-off leaves on, what sunrise turns off) and the scenes (how they look). They drift: `koket_fonsterlampa_syd_1/_2` aren't protected by the label (turned off, then on again by the night scene), and `lampa_trappen_vanster_new`/`_hoger_new` are labelled but in no scene. The all-off also sends to a Z2M group and its bulbs (bedroom ceiling: 4 commands for one lamp). | Planned: one **Nattbelysning** scene (replaces `scene.nattlage` + `scene.koket_nattlage`); the all-off leaves on the lights in Nattbelysning and sends to Z2M groups first; sunrise turns off the lights in Kvällsbelysning + Nattbelysning; then both labels are removed. Bedroom window lamp into Kvällsbelysning. |
+| – | *Sovrum - Närvarostyrd scen* turns on `light.sovrum_kvallampa` and `light.lampa_sovrummet_fonster` (20 %), which don't exist, so that step does nothing. | Replace the step with a bedroom scene using the current lights. |
 | – | *Lampor - Nattläge* has a `godmorgon` trigger with no action. | Remove the trigger. |
 | – | Pets trigger the motion/presence sensors (Hallen nere, Tvättstugan mmWave, Sovrummet FP2), so they may turn lights on, e.g. at night. | Open question: is it a problem in practice? |

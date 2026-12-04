@@ -1,5 +1,5 @@
 blueprint:
-  name: "Hallway welcome lights - arrival, sunset + morning (Area + Labels) v0.4.0"
+  name: "Hallway welcome lights - arrival, sunset, morning + sunrise off (Area + Labels) v0.5.0"
   description: >
     Keeps a room (a critical path, e.g. the main hallway) lit while it's dark, the house is
     occupied and night mode is off. Occupancy comes from one sensor (residents + guests).
@@ -10,11 +10,11 @@ blueprint:
     - Global mode changes otherwise while dark (e.g. Kväll -> Morgon at Morgon från): the new
       scene, only if the room is off.
     - Natt / night mode: nothing. The house's all-off turns the room off; only night lights stay on.
+    - Sunrise (optional): turns the room off. Whatever turns the room on also turns it off.
 
     Uses the same mode/variant scene logic as "Hue Remote V2": the room mode is reset to the
     default from the global mode helper (Morgon/Kväll -> Twilight), the variant to the default,
-    and the matching labelled scene is applied. Turning the room off at sunrise is left to the
-    house's sunrise automation (label the lights Kvällslampor).
+    and the matching labelled scene is applied.
   domain: automation
 
   input:
@@ -77,6 +77,32 @@ blueprint:
       selector:
         text:
 
+    sunrise_off:
+      name: "Turn off at sunrise"
+      description: "Turn the room's lights off at sunrise (± offset), whoever turned them on."
+      default: true
+      selector:
+        boolean: {}
+
+    sunrise_offset:
+      name: "Sunrise offset"
+      description: "Shift the sunrise turn-off, e.g. 00:15:00 for 15 minutes after sunrise."
+      default: "00:00:00"
+      selector:
+        text:
+
+    sunrise_transition:
+      name: "Sunrise fade-out (seconds)"
+      description: "Fade-out time for the sunrise turn-off. 900 s matches the house's sunrise fade."
+      default: 900
+      selector:
+        number:
+          min: 0
+          max: 1800
+          step: 10
+          unit_of_measurement: s
+          mode: box
+
     transition:
       name: "Scene transition (seconds)"
       default: 2
@@ -108,6 +134,11 @@ trigger:
     not_to: ["unknown", "unavailable"]
     id: mode_change
 
+  - platform: sun
+    event: sunrise
+    offset: !input sunrise_offset
+    id: sunrise
+
 variables:
   occupancy_sensor: !input occupancy_sensor
   area_id: !input target_area
@@ -117,6 +148,8 @@ variables:
   default_variant: !input default_variant
   night_mode: !input night_mode
   transition: !input transition
+  sunrise_off: !input sunrise_off
+  sunrise_transition: !input sunrise_transition
 
   from_mode: "{{ trigger.from_state.state if trigger.id == 'mode_change' else '' }}"
   to_mode: "{{ trigger.to_state.state if trigger.id == 'mode_change' else '' }}"
@@ -128,6 +161,16 @@ variables:
     {{ (expand(lights) | selectattr('state','eq','on') | list | count) > 0 }}
 
   anyone_home: "{{ is_state(occupancy_sensor, 'on') }}"
+
+  # The area's lights that are on, outermost groups only (a light that is a member of another
+  # light in the area is left to that group), so each bulb gets one command.
+  lights_to_turn_off: >-
+    {% set lights = area_entities(area_id) | select('match', '^light\\.') | list %}
+    {% set ns = namespace(members=[]) %}
+    {% for l in lights %}
+      {% set ns.members = ns.members + (state_attr(l, 'entity_id') or []) | list %}
+    {% endfor %}
+    {{ lights | reject('in', ns.members) | select('is_state', 'on') | list }}
 
   # Keep in sync with hue_remote_v2.yaml
   default_mode: >-
@@ -160,6 +203,8 @@ condition:
         {{ dark and not any_lights_on and not night_on }}
       {% elif trigger.id == 'sunset' %}
         {{ anyone_home and not any_lights_on and not night_on }}
+      {% elif trigger.id == 'sunrise' %}
+        {{ sunrise_off and any_lights_on }}
       {% elif trigger.id == 'mode_change' %}
         {# Never to Natt (the house's all-off handles night). Leaving Natt in the dark: always
            (people are up). Other mode changes in the dark: only if the room is off. #}
@@ -170,6 +215,15 @@ condition:
       {% endif %}
 
 action:
+  - if: "{{ trigger.id == 'sunrise' }}"
+    then:
+      - service: light.turn_off
+        target:
+          entity_id: "{{ lights_to_turn_off }}"
+        data:
+          transition: "{{ sunrise_transition }}"
+      - stop: "Turned off at sunrise"
+
   - service: input_select.select_option
     target:
       entity_id: "{{ mode_helper }}"
