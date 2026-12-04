@@ -91,6 +91,9 @@ If no scene matches, a warning is logged (logger `blueprints.hallway_welcome_lig
   `scene.kvallsbelysning_inne` did at sunset), this blueprint sees the light as already on and
   skips, so the room's mode/variant helpers aren't reset and the remote continues from a stale
   mode. Keep the hallway out of other automations.
+- **Hallen uppe's six bulbs are Matter over Thread.** HA's Matter integration has no group
+  support, so `light.hallen_uppe_taklampor` (an HA group) still sends one command per bulb. That
+  traffic goes over Thread, a separate radio network, and doesn't load Zigbee.
 - **Zigbee2MQTT groups** don't list their members in HA, so the sunrise turn-off can't tell that
   a Z2M group light and its bulbs in the same area are the same lamp, and sends to both. Keep
   either the group or its bulbs in the area, not both. Hallen uppe uses HA groups, whose members

@@ -147,6 +147,16 @@ global helpers, because a scene per room and mode would be overkill for one ceil
 Lights that aren't mood lights (e.g. the hallway ceiling) are kept out of
 `scene.kvallsbelysning_inne`, so each light has one automation that turns it on.
 
+### Light networks
+
+| Network | Lights | Groups |
+|---|---|---|
+| **Matter over Thread** (12) | Hallen uppe ceiling ×6, kitchen window bulbs ×4, bedroom bedside and window lamps | None in HA; HA groups send one command per bulb. Doesn't load Zigbee. |
+| **Zigbee** via Zigbee2MQTT (44) | everything else (stairwell, stair lamps, bedroom ceiling, Room lights rooms, outdoor) | Z2M groups: one message reaches every bulb in the group. |
+
+To keep Zigbee traffic low, send commands to Z2M groups rather than to their bulbs one by one,
+and don't send to lights that are already in the target state.
+
 ## House mode
 
 **Rule:** every helper has one automation that writes it (plus manual changes). Everything else
@@ -265,7 +275,7 @@ Changes are made one step at a time. This page is updated as each is done.
 | ✔ 8 | [Room lights](blueprints/room_lights.md) set brightness per automation instead of globally. | Done: v1.1 reads the four `input_number.ljusstyrka_*` helpers; a room can keep a fixed value for a mode by leaving that helper empty. |
 | ✔ – | `scene.kvallsbelysning_inne` included `light.hallen_uppe_taklampor` and raced the welcome lights at sunset. The hallway was also dark at night (Nattläge turned it off) and in the morning before sunrise. | Done: hallway removed from the scene; welcome lights v0.4 keep it lit while dark outside Nattläge (Kväll, Morgon); off in Nattläge; turned off at sunrise by the welcome lights themselves (v0.5). |
 | ✔ – | The Hallen uppe Natt and Morgon scenes referenced light entities that no longer existed, so they lit nothing (also from the Hue remote). | Done: re-saved with `light.hallen_uppe_taklampor`. |
-| – | Two lists describe the same lights: the Nattlampor/Kvällslampor labels (what the all-off leaves on, what sunrise turns off) and the scenes (how they look). They drift: `koket_fonsterlampa_syd_1/_2` aren't protected by the label (turned off, then on again by the night scene), and `lampa_trappen_vanster_new`/`_hoger_new` are labelled but in no scene. The all-off also sends to a Z2M group and its bulbs (bedroom ceiling: 4 commands for one lamp). | Planned: one **Nattbelysning** scene (replaces `scene.nattlage` + `scene.koket_nattlage`); the all-off leaves on the lights in Nattbelysning and sends to Z2M groups first; sunrise turns off the lights in Kvällsbelysning + Nattbelysning; then both labels are removed. Bedroom window lamp into Kvällsbelysning. |
+| – | Two lists describe the same lights: the Nattlampor/Kvällslampor labels (what the all-off leaves on, what sunrise turns off) and the scenes (how they look). They drift: `koket_fonsterlampa_syd_1/_2` aren't protected by the label (turned off, then on again by the night scene), and `lampa_trappen_vanster_new`/`_hoger_new` are labelled but in no scene. The all-off also sends to a Z2M group and its bulbs (bedroom ceiling: 4 Zigbee commands for one lamp); the hallway's 6 commands go over Thread (Matter has no groups in HA). | Planned: one **Nattbelysning** scene (replaces `scene.nattlage` + `scene.koket_nattlage`); the all-off leaves on the lights in Nattbelysning and sends to Z2M groups first; sunrise turns off the lights in Kvällsbelysning + Nattbelysning; then both labels are removed. Bedroom window lamp into Kvällsbelysning. |
 | – | *Sovrum - Närvarostyrd scen* turns on `light.sovrum_kvallampa` and `light.lampa_sovrummet_fonster` (20 %), which don't exist, so that step does nothing. | Replace the step with a bedroom scene using the current lights. |
 | – | *Lampor - Nattläge* has a `godmorgon` trigger with no action. | Remove the trigger. |
 | – | Pets trigger the motion/presence sensors (Hallen nere, Tvättstugan mmWave, Sovrummet FP2), so they may turn lights on, e.g. at night. | Open question: is it a problem in practice? |
