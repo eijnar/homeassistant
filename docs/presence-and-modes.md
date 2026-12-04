@@ -121,12 +121,13 @@ With Gästläge off, guest rooms are treated like any other room.
 
 | Label (ID) | Used by | Meaning |
 |---|---|---|
-| Auto (`auto`) | `script.lampor` | Lights controlled by their own automation; never turned off by "all off". |
-| Nattlampor (`nightlight`) | `script.lampor` | Night lights; left on by "all off". |
+| Auto (`auto`) | `script.lampor`, *Turn off lights at sunrise* | Lights controlled by their own automation; never turned off by "all off" or at sunrise. |
+| Nattlampor (`nightlight`) | `script.lampor`, *Turn off lights at sunrise* | Night lights; left on by "all off", turned off at sunrise. |
 | Gäster (`guest`) | `script.lampor` | Guest rooms/lights, see above. |
 | Aktivitet (`aktivitet`) | `binary_sensor.aktivitet_inomhus` | Sensors that show people, not pets, see above. |
 | Dag / Morgon / Kväll / Natt | [Hue Remote V2](blueprints/hue_remote_v2.md), [welcome lights](blueprints/hallway_welcome_lights.md) | Scene labels per mode. |
-| Utomhus, Semester, Kvällslampor | — | Not read by any automation today. |
+| Kvällslampor (`kvallslampor`) | *Turn off lights at sunrise* | The house's own evening lighting. Today: stair wall lights, kitchen window lamps, bedroom window lamp. |
+| Utomhus, Semester | — | Not read by any automation today. |
 
 ## House mode
 
@@ -155,6 +156,31 @@ The grace period comes from the trigger (`for: 30 s`), so no timer helper is nee
 
 **When hemmalage becomes Natt**, *Lampor - Nattläge* runs `script.lampor` and then activates
 `scene.koket_nattlage` and `scene.nattlage`.
+
+### Sunrise (`automation.turn_off_lights_at_sunrise`)
+
+At sunrise: fade out (15 min) every light that is on and labelled **Kvällslampor** or
+**Nattlampor**, except lights labelled **Auto** (their own automations handle them); then turn
+Nattläge off. All other lights are left alone, including rooms people use (living room, bedroom
+ceiling, computer room, Gillestugan) and the Hallen uppe ceiling.
+
+```jinja
+{{ (label_entities('kvallslampor') + label_entities('nightlight'))
+   | select('match', '^light\.')
+   | reject('in', label_entities('auto'))
+   | select('is_state', 'on')
+   | unique | list }}
+```
+
+To let the house turn a lamp off in the morning, give it the Kvällslampor (or Nattlampor) label.
+
+Consequences:
+- The **Hallen uppe ceiling** is not turned off at sunrise. After the welcome lights turn it on, it
+  goes off with Nattläge (`script.lampor`), when the house is left, or by remote.
+- **Auto rooms** are no longer turned off at sunrise as a fallback. A room whose own automation
+  fails to turn its light off (e.g. *Toaletten nere Auto belysning*, which only reacts to sensor
+  changes) stays lit until it is migrated to [Room lights](blueprints/room_lights.md), whose
+  periodic check catches this.
 
 ### How the Hue remotes use it
 
@@ -192,7 +218,7 @@ Changes are made one step at a time. This page is updated as each is done.
 | ✔ 3 | A forgotten Gästläge → *Lämna hemmet* locks and turns off all lights with guests inside. | Done: `aktivitet_inomhus` (doors only, because of pets) delays "all off" until 15 min without activity; locking stays immediate; `from: on` and `mode: restart` added. |
 | ✔ 4 | *Hemläge sync* set Natt immediately when Nattläge turned on, bypassing the 30 s grace timer; *Nattläge - Fördröjning* turned off `input_boolean.nattlage_aktivt`, which doesn't exist; two automations wrote `hemmalage` and disagreed in daylight. | Done: one automation *Hemläge* replaces *Hemläge - Synca läge*, *Nattläge - Fördröjning*, *Nattläge - Aktivera efter fördröjning* and `timer.nattlage_grace`. Natt at any time of day after 30 s grace. |
 | ✔ 5 | *Komma hem* never ran (last in Feb): its condition (`huset_ar_besatt` off) contradicted its trigger, so e.g. the patio overhang stayed off after coming home after dark. It also set the hallway light. | Done: trigger `off → on`, condition removed, hallway step removed (welcome lights own it), new condition "only when dark". |
-| 6 | *Turn off lights at sunrise* fades out occupied rooms. | Only turn off empty rooms. |
+| ✔ 6 | *Turn off lights at sunrise* faded out every light in the lower floor, Garderob, Hallen uppe, kitchen, bedroom, living room and stairs, even in use. Context-based "only lights the house turned on" isn't possible: several lights lose the automation context. | Done: label-based, only Kvällslampor + Nattlampor (not Auto). Also catches two Nattlampor stair lamps the old area list missed. |
 | 7 | Without Nattläge, hemmalage is **Morgon from midnight**, so rooms light at Morgon brightness at night (e.g. when only guests are home). | Automatic Natt at a set time when Nattläge isn't set, as a new branch in *Hemläge*. **Changes the Hue remotes:** On gives Natt scenes after that time. |
 | 8 | [Room lights](blueprints/room_lights.md) sets brightness per automation instead of globally. | v1.1: optional global brightness helpers. |
 | – | `scene.kvallsbelysning_inne` includes `light.hallen_uppe_taklampor` and races the welcome lights at sunset. | Remove the hallway from the scene. |
