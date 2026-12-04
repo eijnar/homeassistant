@@ -221,8 +221,8 @@ With *Morgon från* at 06:00, the remote's clock rule and `hemmalage` agree.
 | `input_datetime.morgon_fran` ("Morgon från") | 06:00 (time only) | *Hemläge*: end of the night's Kväll, start of Morgon |
 | `input_number.ljusstyrka_morgon` ("Ljusstyrka Morgon") | 70 % | [Room lights](blueprints/room_lights.md) v1.1: brightness in Morgon |
 | `input_number.ljusstyrka_dag` ("Ljusstyrka Dag") | 100 % | Room lights: brightness in Dag (and without a house mode) |
-| `input_number.ljusstyrka_kvall` ("Ljusstyrka Kväll") | 60 % | Room lights: brightness in Kväll |
-| `input_number.ljusstyrka_natt` ("Ljusstyrka Natt") | 10 % | Room lights: brightness in Natt / Nattläge |
+| `input_number.ljusstyrka_kvall` ("Ljusstyrka Kväll") | 50 % | Room lights: brightness in Kväll |
+| `input_number.ljusstyrka_natt` ("Ljusstyrka Natt") | 20 % | Room lights: brightness in Natt / Nattläge |
 | `input_number.day_brightness` | 100 % | `door_activated_lights` automations (deprecated); delete when the last room is migrated |
 | `input_number.night_brightness` | 10 % | `door_activated_lights` automations (deprecated); delete when the last room is migrated |
 | `input_number.door_open_timeout` | 15 min | `door_activated_lights` automations (deprecated) |
