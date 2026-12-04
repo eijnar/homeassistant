@@ -1,11 +1,13 @@
 blueprint:
-  name: "Hue Remote V2 - Mode/Variant (Z2M MQTT device triggers, Area + Labels) v0.4.4"
+  name: "Hue Remote V2 - Mode/Variant (Z2M MQTT device triggers, Area + Labels) v0.5.0"
   description: >
     Uses MQTT device triggers discovered via Zigbee2MQTT (type: action, subtype: on_press/off_press/up_press/down_press).
     - on_press: toggle (if lights on -> turn off + reset defaults; if off -> set defaults + apply scene)
     - off_press: cycle variant (Hue button)
     - up_press/down_press: change mode (no cycling) and reset variant to 1
-    Default mode comes from a global input_select (e.g. input_select.hemmalage).
+    Room modes are Dag/Twilight/Natt. Scenes are scene.* in the area labelled with the mode;
+    Twilight uses the Morgon label 06:00-11:59 and Kväll otherwise. Variant n = n-th scene by entity_id.
+    Default mode comes from a global input_select (e.g. input_select.hemmalage); Morgon/Kväll map to Twilight.
   domain: automation
 
   input:
@@ -23,7 +25,7 @@ blueprint:
         area: {}
 
     mode_helper:
-      name: "Room mode helper (input_select: Dag/Morgon/Kväll/Natt)"
+      name: "Room mode helper (input_select with options Dag/Twilight/Natt)"
       selector:
         entity:
           domain: input_select
@@ -94,7 +96,6 @@ trigger:
 
 variables:
   area_id: !input target_area
-  area_name: "{{ area_name(area_id) }}"
   mode_helper: !input mode_helper
   variant_helper: !input variant_helper
   global_mode_helper: !input global_mode_helper
@@ -105,7 +106,8 @@ variables:
     {% set lights = area_entities(area_id) | select('match', '^light\\.') | list %}
     {{ (expand(lights) | selectattr('state','eq','on') | list | count) > 0 }}
 
-  # Default mode now comes directly from the global input_select
+  # Room modes are Dag / Twilight / Natt. Default comes from the global input_select,
+  # where Morgon and Kväll both map to Twilight.
   default_mode: >-
     {% set m = states(global_mode_helper) %}
     {% if m in ['Dag','Twilight','Natt'] %}
@@ -116,74 +118,47 @@ variables:
       Dag
     {% endif %}
 
+  # Scenes per room mode: scene.* in the area carrying the mode's label, sorted by entity_id.
+  # There is no "Twilight" label: Twilight uses Morgon (06:00-11:59) or Kväll (otherwise).
+  scenes_by_mode: >-
+    {%- set twilight_label = 'Morgon' if 6 <= now().hour < 12 else 'Kväll' -%}
+    {%- set ns = namespace(pairs=[]) -%}
+    {%- for m in ['Dag', 'Twilight', 'Natt'] -%}
+      {%- set lbl = twilight_label if m == 'Twilight' else m -%}
+      {%- set ns.pairs = ns.pairs + [(m, area_entities(area_id)
+            | select('in', label_entities(lbl))
+            | select('match', '^scene\\.')
+            | sort | list)] -%}
+    {%- endfor -%}
+    {{ dict(ns.pairs) }}
+
 action:
+  # 1) Update the room's mode/variant helpers according to the button.
   - choose:
       # on_press = TOGGLE
       - conditions: "{{ trigger.id == 'on_press' }}"
         sequence:
-          - choose:
-              # If lights are on -> off + reset defaults
-              - conditions: "{{ any_lights_on }}"
-                sequence:
-                  - service: light.turn_off
-                    target:
-                      area_id: "{{ area_id }}"
-                  - service: input_select.select_option
-                    target:
-                      entity_id: "{{ mode_helper }}"
-                    data:
-                      option: "{{ default_mode }}"
-                  - service: input_number.set_value
-                    target:
-                      entity_id: "{{ variant_helper }}"
-                    data:
-                      value: "{{ default_variant }}"
+          - if: "{{ any_lights_on }}"
+            then:
+              - service: light.turn_off
+                target:
+                  area_id: "{{ area_id }}"
+          - service: input_select.select_option
+            target:
+              entity_id: "{{ mode_helper }}"
+            data:
+              option: "{{ default_mode }}"
+          - service: input_number.set_value
+            target:
+              entity_id: "{{ variant_helper }}"
+            data:
+              value: "{{ default_variant }}"
 
-              # If lights are off -> set defaults + apply selection
-              - conditions: "{{ not any_lights_on }}"
-                sequence:
-                  - service: input_select.select_option
-                    target:
-                      entity_id: "{{ mode_helper }}"
-                    data:
-                      option: "{{ default_mode }}"
-                  - service: input_number.set_value
-                    target:
-                      entity_id: "{{ variant_helper }}"
-                    data:
-                      value: "{{ default_variant }}"
-                  - service: script.apply_mode_variant_scene_for_area
-                    data:
-                      area_name: "{{ area_name }}"
-                      mode_helper: "{{ mode_helper }}"
-                      variant_helper: "{{ variant_helper }}"
-                      transition: "{{ transition }}"
-
-      # off_press = Hue button = cycle variant (wrap)
+      # off_press = Hue button = next variant (wraps)
       - conditions: "{{ trigger.id == 'off_press' }}"
         sequence:
           - variables:
-              mode: "{{ states(mode_helper) }}"
-              h: "{{ now().hour }}"
-              effective_mode: >-
-                {% if mode == 'Twilight' %}
-                  {% if h >= 6 and h < 12 %}
-                    Morgon
-                  {% else %}
-                    Kväll
-                  {% endif %}
-                {% else %}
-                  {{ mode }}
-                {% endif %}
-              scenes: >-
-                {{
-                  area_entities(area_id)
-                  | select('in', label_entities(effective_mode))
-                  | select('match', '^scene\\.')
-                  | list
-                  | sort
-                }}
-              maxv: "{{ scenes | length }}"
+              maxv: "{{ scenes_by_mode.get(states(mode_helper), []) | count }}"
               v: "{{ states(variant_helper) | int(1) }}"
               next_v: "{{ 1 if maxv < 1 else ((v % maxv) + 1) }}"
           - service: input_number.set_value
@@ -191,25 +166,16 @@ action:
               entity_id: "{{ variant_helper }}"
             data:
               value: "{{ next_v }}"
-          - choose:
-              - conditions: "{{ any_lights_on }}"
-                sequence:
-                  - service: script.apply_mode_variant_scene_for_area
-                    data:
-                      area_name: "{{ area_name }}"
-                      mode_helper: "{{ mode_helper }}"
-                      variant_helper: "{{ variant_helper }}"
-                      transition: "{{ transition }}"
 
-      # up_press = brighter mode (no cycling at ends) + variant=1
-      - conditions: "{{ trigger.id == 'up_press' }}"
+      # up_press / down_press = brighter / dimmer mode (no wrap) + variant 1
+      - conditions: "{{ trigger.id in ['up_press', 'down_press'] }}"
         sequence:
           - variables:
               order: ["Natt", "Twilight", "Dag"]
               cur: "{{ states(mode_helper) }}"
               idx: "{{ order.index(cur) if cur in order else 0 }}"
-              new_idx: "{{ [idx + 1, (order | length) - 1] | min }}"
-              new_mode: "{{ order[new_idx] }}"
+              step: "{{ 1 if trigger.id == 'up_press' else -1 }}"
+              new_mode: "{{ order[[[idx + step, 0] | max, (order | length) - 1] | min] }}"
           - service: input_select.select_option
             target:
               entity_id: "{{ mode_helper }}"
@@ -220,41 +186,34 @@ action:
               entity_id: "{{ variant_helper }}"
             data:
               value: 1
-          - choose:
-              - conditions: "{{ any_lights_on }}"
-                sequence:
-                  - service: script.apply_mode_variant_scene_for_area
-                    data:
-                      area_name: "{{ area_name }}"
-                      mode_helper: "{{ mode_helper }}"
-                      variant_helper: "{{ variant_helper }}"
-                      transition: "{{ transition }}"
 
-      # down_press = dimmer mode (no cycling at ends) + variant=1
-      - conditions: "{{ trigger.id == 'down_press' }}"
-        sequence:
-          - variables:
-              order: ["Natt", "Twilight", "Dag"]
-              cur: "{{ states(mode_helper) }}"
-              idx: "{{ order.index(cur) if cur in order else 0 }}"
-              new_idx: "{{ [idx - 1, 0] | max }}"
-              new_mode: "{{ order[new_idx] }}"
-          - service: input_select.select_option
-            target:
-              entity_id: "{{ mode_helper }}"
-            data:
-              option: "{{ new_mode }}"
-          - service: input_number.set_value
-            target:
-              entity_id: "{{ variant_helper }}"
-            data:
-              value: 1
-          - choose:
-              - conditions: "{{ any_lights_on }}"
-                sequence:
-                  - service: script.apply_mode_variant_scene_for_area
-                    data:
-                      area_name: "{{ area_name }}"
-                      mode_helper: "{{ mode_helper }}"
-                      variant_helper: "{{ variant_helper }}"
-                      transition: "{{ transition }}"
+  # 2) Apply the scene: on_press only when it turned the room on; other buttons only
+  #    when the lights were already on.
+  - condition: template
+    value_template: >-
+      {{ (trigger.id == 'on_press' and not any_lights_on)
+         or (trigger.id != 'on_press' and any_lights_on) }}
+
+  - variables:
+      scenes: "{{ scenes_by_mode.get(states(mode_helper), []) }}"
+      variant: "{{ states(variant_helper) | int(1) }}"
+      scene: >-
+        {% if scenes | count > 0 %}
+          {{ scenes[([[variant, 1] | max, scenes | count] | min) - 1] }}
+        {% endif %}
+
+  - if: "{{ scene | length > 0 }}"
+    then:
+      - service: scene.turn_on
+        target:
+          entity_id: "{{ scene }}"
+        data:
+          transition: "{{ transition }}"
+    else:
+      - service: system_log.write
+        data:
+          level: warning
+          logger: blueprints.hue_remote_v2
+          message: >-
+            No scene for mode '{{ states(mode_helper) }}' in area '{{ area_id }}'
+            (looked for scene.* with the matching label).
