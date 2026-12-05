@@ -1818,7 +1818,7 @@ views:
           legend: true
           labels_secondary: hover
         points_per_hour: 2
-        color_thresholds: &id048
+        color_thresholds: &id051
         - value: -50
           color: '#4FA3F7'
         - value: 18
@@ -2138,6 +2138,90 @@ views:
       button_type: name
       slide_to_close: header
       cards:
+      - type: custom:bubble-card
+        card_type: separator
+        name: Scener
+        icon: mdi:palette-outline
+      - type: custom:bubble-card
+        card_type: button
+        button_type: name
+        name: Fullt arbete
+        icon: mdi:desk-lamp-on
+        tap_action: &id048
+          action: perform-action
+          perform_action: scene.turn_on
+          target:
+            entity_id: scene.full_arbete
+        button_action:
+          tap_action: *id048
+        grid_options:
+          columns: 6
+      - type: custom:bubble-card
+        card_type: button
+        button_type: name
+        name: Lugn kväll
+        icon: mdi:weather-sunset-down
+        tap_action: &id049
+          action: perform-action
+          perform_action: scene.turn_on
+          target:
+            entity_id: scene.lugn_kvall
+        button_action:
+          tap_action: *id049
+        grid_options:
+          columns: 6
+      - type: custom:bubble-card
+        card_type: button
+        button_type: name
+        name: Släckt
+        icon: mdi:lightbulb-off-outline
+        tap_action: &id050
+          action: perform-action
+          perform_action: scene.turn_on
+          target:
+            entity_id: scene.off
+        button_action:
+          tap_action: *id050
+        grid_options:
+          columns: 6
+      - type: custom:bubble-card
+        card_type: separator
+        name: Lampor
+        icon: mdi:lightbulb-group-outline
+      - type: custom:bubble-card
+        card_type: button
+        button_type: slider
+        entity: light.lampa_datarummet_taklampa
+        name: Taklampa
+        icon: mdi:ceiling-light
+        light_transition: true
+        light_transition_time: 400
+        grid_options:
+          columns: 12
+      - type: custom:bubble-card
+        card_type: button
+        button_type: slider
+        entity: light.lampa_datarummet_formak
+        name: Förmak
+        icon: mdi:ceiling-light
+        light_transition: true
+        light_transition_time: 400
+        grid_options:
+          columns: 12
+      - type: custom:bubble-card
+        card_type: button
+        button_type: slider
+        entity: light.lampa_datarummet_bakom_skarmarna
+        name: Bakom skärmarna
+        icon: mdi:led-strip-variant
+        light_transition: true
+        light_transition_time: 400
+        grid_options:
+          columns: 12
+      - type: custom:bubble-card
+        card_type: separator
+        name: Klimat
+        icon: mdi:thermometer
       - type: custom:mushroom-chips-card
         alignment: center
         chips:
@@ -2174,87 +2258,7 @@ views:
           legend: true
           labels_secondary: hover
         points_per_hour: 2
-        color_thresholds: *id048
-        grid_options:
-          columns: 12
-      - type: custom:bubble-card
-        card_type: separator
-        name: Scener
-        icon: mdi:palette-outline
-      - type: custom:bubble-card
-        card_type: button
-        button_type: name
-        name: Fullt arbete
-        icon: mdi:desk-lamp-on
-        tap_action: &id049
-          action: perform-action
-          perform_action: scene.turn_on
-          target:
-            entity_id: scene.full_arbete
-        button_action:
-          tap_action: *id049
-        grid_options:
-          columns: 6
-      - type: custom:bubble-card
-        card_type: button
-        button_type: name
-        name: Lugn kväll
-        icon: mdi:weather-sunset-down
-        tap_action: &id050
-          action: perform-action
-          perform_action: scene.turn_on
-          target:
-            entity_id: scene.lugn_kvall
-        button_action:
-          tap_action: *id050
-        grid_options:
-          columns: 6
-      - type: custom:bubble-card
-        card_type: button
-        button_type: name
-        name: Släckt
-        icon: mdi:lightbulb-off-outline
-        tap_action: &id051
-          action: perform-action
-          perform_action: scene.turn_on
-          target:
-            entity_id: scene.off
-        button_action:
-          tap_action: *id051
-        grid_options:
-          columns: 6
-      - type: custom:bubble-card
-        card_type: separator
-        name: Lampor
-        icon: mdi:lightbulb-group-outline
-      - type: custom:bubble-card
-        card_type: button
-        button_type: slider
-        entity: light.lampa_datarummet_taklampa
-        name: Taklampa
-        icon: mdi:ceiling-light
-        light_transition: true
-        light_transition_time: 400
-        grid_options:
-          columns: 12
-      - type: custom:bubble-card
-        card_type: button
-        button_type: slider
-        entity: light.lampa_datarummet_formak
-        name: Förmak
-        icon: mdi:ceiling-light
-        light_transition: true
-        light_transition_time: 400
-        grid_options:
-          columns: 12
-      - type: custom:bubble-card
-        card_type: button
-        button_type: slider
-        entity: light.lampa_datarummet_bakom_skarmarna
-        name: Bakom skärmarna
-        icon: mdi:led-strip-variant
-        light_transition: true
-        light_transition_time: 400
+        color_thresholds: *id051
         grid_options:
           columns: 12
       sub_button:
@@ -2322,56 +2326,6 @@ views:
       button_type: name
       slide_to_close: header
       cards:
-      - type: custom:mushroom-chips-card
-        alignment: center
-        chips:
-        - type: template
-          entity: sensor.hallen_nere_temperatur
-          icon: mdi:thermometer
-          icon_color: '{% set t = states(''sensor.hallen_nere_temperatur'') | float(none) %}{{ ''disabled'' if t
-            is none else ''blue'' if t < 18 else ''green'' if t < 23 else ''orange'' if t < 26 else ''red'' }}'
-          content: '{% set t = states(''sensor.hallen_nere_temperatur'') %}{{ (t | float | round(1) | string | replace(''.'',
-            '','')) ~ ''°'' if is_number(t) else ''–'' }}'
-          tap_action:
-            action: more-info
-        - type: template
-          entity: sensor.hallen_nere_luftfuktighet
-          icon: mdi:water-percent
-          icon_color: blue
-          content: '{{ states(''sensor.hallen_nere_luftfuktighet'') | float(0) | round(0) | int }} %'
-          tap_action:
-            action: more-info
-        grid_options:
-          columns: 12
-      - type: custom:mini-graph-card
-        name: Senaste dygnet
-        icon: mdi:home-thermometer
-        entities:
-        - entity: sensor.hallen_nere_temperatur
-          name: Temperatur
-        - entity: sensor.hallen_nere_luftfuktighet
-          name: Luftfuktighet
-          color: '#4FA3F7'
-          y_axis: secondary
-          show_fill: false
-        hours_to_show: 24
-        decimals: 1
-        line_width: 3
-        height: 120
-        hour24: true
-        animate: true
-        show:
-          fill: fade
-          points: hover
-          labels: hover
-          extrema: true
-          average: true
-          legend: true
-          labels_secondary: hover
-        points_per_hour: 2
-        color_thresholds: *id048
-        grid_options:
-          columns: 12
       - type: custom:bubble-card
         card_type: separator
         name: Scener
@@ -2432,6 +2386,60 @@ views:
         light_transition_time: 400
         grid_options:
           columns: 12
+      - type: custom:bubble-card
+        card_type: separator
+        name: Klimat
+        icon: mdi:thermometer
+      - type: custom:mushroom-chips-card
+        alignment: center
+        chips:
+        - type: template
+          entity: sensor.hallen_nere_temperatur
+          icon: mdi:thermometer
+          icon_color: '{% set t = states(''sensor.hallen_nere_temperatur'') | float(none) %}{{ ''disabled'' if t
+            is none else ''blue'' if t < 18 else ''green'' if t < 23 else ''orange'' if t < 26 else ''red'' }}'
+          content: '{% set t = states(''sensor.hallen_nere_temperatur'') %}{{ (t | float | round(1) | string | replace(''.'',
+            '','')) ~ ''°'' if is_number(t) else ''–'' }}'
+          tap_action:
+            action: more-info
+        - type: template
+          entity: sensor.hallen_nere_luftfuktighet
+          icon: mdi:water-percent
+          icon_color: blue
+          content: '{{ states(''sensor.hallen_nere_luftfuktighet'') | float(0) | round(0) | int }} %'
+          tap_action:
+            action: more-info
+        grid_options:
+          columns: 12
+      - type: custom:mini-graph-card
+        name: Senaste dygnet
+        icon: mdi:home-thermometer
+        entities:
+        - entity: sensor.hallen_nere_temperatur
+          name: Temperatur
+        - entity: sensor.hallen_nere_luftfuktighet
+          name: Luftfuktighet
+          color: '#4FA3F7'
+          y_axis: secondary
+          show_fill: false
+        hours_to_show: 24
+        decimals: 1
+        line_width: 3
+        height: 120
+        hour24: true
+        animate: true
+        show:
+          fill: fade
+          points: hover
+          labels: hover
+          extrema: true
+          average: true
+          legend: true
+          labels_secondary: hover
+        points_per_hour: 2
+        color_thresholds: *id051
+        grid_options:
+          columns: 12
       sub_button:
         main:
         - name: Släck
@@ -2484,57 +2492,6 @@ views:
       button_type: name
       slide_to_close: header
       cards:
-      - type: custom:mushroom-chips-card
-        alignment: center
-        chips:
-        - type: template
-          entity: sensor.sensor_tvattstugan_temp_fukt_temperature
-          icon: mdi:thermometer
-          icon_color: '{% set t = states(''sensor.sensor_tvattstugan_temp_fukt_temperature'') | float(none) %}{{
-            ''disabled'' if t is none else ''blue'' if t < 18 else ''green'' if t < 23 else ''orange'' if t < 26
-            else ''red'' }}'
-          content: '{% set t = states(''sensor.sensor_tvattstugan_temp_fukt_temperature'') %}{{ (t | float | round(1)
-            | string | replace(''.'', '','')) ~ ''°'' if is_number(t) else ''–'' }}'
-          tap_action:
-            action: more-info
-        - type: template
-          entity: sensor.sensor_tvattstugan_temp_fukt_humidity
-          icon: mdi:water-percent
-          icon_color: blue
-          content: '{{ states(''sensor.sensor_tvattstugan_temp_fukt_humidity'') | float(0) | round(0) | int }} %'
-          tap_action:
-            action: more-info
-        grid_options:
-          columns: 12
-      - type: custom:mini-graph-card
-        name: Senaste dygnet
-        icon: mdi:home-thermometer
-        entities:
-        - entity: sensor.sensor_tvattstugan_temp_fukt_temperature
-          name: Temperatur
-        - entity: sensor.sensor_tvattstugan_temp_fukt_humidity
-          name: Luftfuktighet
-          color: '#4FA3F7'
-          y_axis: secondary
-          show_fill: false
-        hours_to_show: 24
-        decimals: 1
-        line_width: 3
-        height: 120
-        hour24: true
-        animate: true
-        show:
-          fill: fade
-          points: hover
-          labels: hover
-          extrema: true
-          average: true
-          legend: true
-          labels_secondary: hover
-        points_per_hour: 2
-        color_thresholds: *id048
-        grid_options:
-          columns: 12
       - type: custom:bubble-card
         card_type: separator
         name: Lampor
@@ -2606,6 +2563,61 @@ views:
           power_button: true
         grid_options:
           columns: 12
+      - type: custom:bubble-card
+        card_type: separator
+        name: Klimat
+        icon: mdi:thermometer
+      - type: custom:mushroom-chips-card
+        alignment: center
+        chips:
+        - type: template
+          entity: sensor.sensor_tvattstugan_temp_fukt_temperature
+          icon: mdi:thermometer
+          icon_color: '{% set t = states(''sensor.sensor_tvattstugan_temp_fukt_temperature'') | float(none) %}{{
+            ''disabled'' if t is none else ''blue'' if t < 18 else ''green'' if t < 23 else ''orange'' if t < 26
+            else ''red'' }}'
+          content: '{% set t = states(''sensor.sensor_tvattstugan_temp_fukt_temperature'') %}{{ (t | float | round(1)
+            | string | replace(''.'', '','')) ~ ''°'' if is_number(t) else ''–'' }}'
+          tap_action:
+            action: more-info
+        - type: template
+          entity: sensor.sensor_tvattstugan_temp_fukt_humidity
+          icon: mdi:water-percent
+          icon_color: blue
+          content: '{{ states(''sensor.sensor_tvattstugan_temp_fukt_humidity'') | float(0) | round(0) | int }} %'
+          tap_action:
+            action: more-info
+        grid_options:
+          columns: 12
+      - type: custom:mini-graph-card
+        name: Senaste dygnet
+        icon: mdi:home-thermometer
+        entities:
+        - entity: sensor.sensor_tvattstugan_temp_fukt_temperature
+          name: Temperatur
+        - entity: sensor.sensor_tvattstugan_temp_fukt_humidity
+          name: Luftfuktighet
+          color: '#4FA3F7'
+          y_axis: secondary
+          show_fill: false
+        hours_to_show: 24
+        decimals: 1
+        line_width: 3
+        height: 120
+        hour24: true
+        animate: true
+        show:
+          fill: fade
+          points: hover
+          labels: hover
+          extrema: true
+          average: true
+          legend: true
+          labels_secondary: hover
+        points_per_hour: 2
+        color_thresholds: *id051
+        grid_options:
+          columns: 12
       sub_button:
         main:
         - name: Släck
@@ -2625,6 +2637,60 @@ views:
       button_type: name
       slide_to_close: header
       cards:
+      - type: custom:bubble-card
+        card_type: separator
+        name: Lampor
+        icon: mdi:lightbulb-group-outline
+      - type: custom:bubble-card
+        card_type: button
+        button_type: slider
+        entity: light.lampa_garderoben_taklampa
+        name: Garderoben
+        icon: mdi:hanger
+        light_transition: true
+        light_transition_time: 400
+        grid_options:
+          columns: 12
+      - type: custom:bubble-card
+        card_type: button
+        button_type: slider
+        entity: light.lampa_toeletten_nere_taklampa
+        name: Toaletten nere
+        icon: mdi:toilet
+        light_transition: true
+        light_transition_time: 400
+        grid_options:
+          columns: 12
+      - type: custom:bubble-card
+        card_type: button
+        button_type: slider
+        entity: light.lampa_pannrummet_taket
+        name: Pannrummet
+        icon: mdi:fire
+        light_transition: true
+        light_transition_time: 400
+        grid_options:
+          columns: 12
+      - type: custom:bubble-card
+        card_type: button
+        button_type: slider
+        entity: light.lampa_fermenteringsrummet_taklampa
+        name: Fermenteringsrummet
+        icon: mdi:glass-mug-variant
+        light_transition: true
+        light_transition_time: 400
+        grid_options:
+          columns: 12
+      - type: custom:bubble-card
+        card_type: button
+        button_type: slider
+        entity: light.lampa_serverrummet_taklampa_rack
+        name: Serverrummet
+        icon: mdi:server
+        light_transition: true
+        light_transition_time: 400
+        grid_options:
+          columns: 12
       - type: custom:bubble-card
         card_type: separator
         name: Fermenteringsrummet
@@ -2678,61 +2744,7 @@ views:
           legend: true
           labels_secondary: hover
         points_per_hour: 2
-        color_thresholds: *id048
-        grid_options:
-          columns: 12
-      - type: custom:bubble-card
-        card_type: separator
-        name: Lampor
-        icon: mdi:lightbulb-group-outline
-      - type: custom:bubble-card
-        card_type: button
-        button_type: slider
-        entity: light.lampa_garderoben_taklampa
-        name: Garderoben
-        icon: mdi:hanger
-        light_transition: true
-        light_transition_time: 400
-        grid_options:
-          columns: 12
-      - type: custom:bubble-card
-        card_type: button
-        button_type: slider
-        entity: light.lampa_toeletten_nere_taklampa
-        name: Toaletten nere
-        icon: mdi:toilet
-        light_transition: true
-        light_transition_time: 400
-        grid_options:
-          columns: 12
-      - type: custom:bubble-card
-        card_type: button
-        button_type: slider
-        entity: light.lampa_pannrummet_taket
-        name: Pannrummet
-        icon: mdi:fire
-        light_transition: true
-        light_transition_time: 400
-        grid_options:
-          columns: 12
-      - type: custom:bubble-card
-        card_type: button
-        button_type: slider
-        entity: light.lampa_fermenteringsrummet_taklampa
-        name: Fermenteringsrummet
-        icon: mdi:glass-mug-variant
-        light_transition: true
-        light_transition_time: 400
-        grid_options:
-          columns: 12
-      - type: custom:bubble-card
-        card_type: button
-        button_type: slider
-        entity: light.lampa_serverrummet_taklampa_rack
-        name: Serverrummet
-        icon: mdi:server
-        light_transition: true
-        light_transition_time: 400
+        color_thresholds: *id051
         grid_options:
           columns: 12
       sub_button:

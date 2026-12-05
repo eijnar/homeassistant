@@ -372,11 +372,6 @@ def climate_chips(names):
 def room_popup(room):
     ents = [l["entity"] for l in room["lights"]]
     cards = []
-    for name in room.get("climate", []):
-        if name != room["name"]:
-            cards.append(separator(name, "mdi:thermometer"))
-        cards.append(climate_chips([name]))
-        cards.append(climate_graph(name))
     if room["scenes"]:
         cards.append(separator("Scener", "mdi:palette-outline"))
         cards += [name_button(s["name"], s["icon"], scene_action(s["entity"]), columns=6)
@@ -385,6 +380,11 @@ def room_popup(room):
     cards += [slider(l) for l in room["lights"]]
     if room.get("extras"):
         cards += room["extras"]()
+    # Climate last: good to know, but lamps come first
+    for name in room.get("climate", []):
+        cards.append(separator("Klimat" if name == room["name"] else name, "mdi:thermometer"))
+        cards.append(climate_chips([name]))
+        cards.append(climate_graph(name))
     off = {"name": "Släck", "show_name": True, "icon": "mdi:lightbulb-off-outline",
            "tap_action": room_off_action(ents)}
     return popup(room["hash"], room["name"], room["icon"], cards, sub_buttons=[off])
