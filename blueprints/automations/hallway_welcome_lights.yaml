@@ -1,11 +1,13 @@
 blueprint:
-  name: "Hallway welcome lights - arrival, sunset, morning + sunrise off (Area + Labels) v0.6.0"
+  name: "Hallway welcome lights - arrival, front door, sunset, morning + sunrise off (Area + Labels) v0.7.0"
   description: >
     Keeps a room (a critical path, e.g. the main hallway) lit while it's dark, the house is
     occupied and night mode is off. Occupancy comes from one sensor (residents + guests).
 
     - House becomes occupied after dark, or sunset while occupied: the current mode's scene, if
       the room is off.
+    - Front door (optional): unlocked or opened after dark while the house is empty or has just
+      become occupied: the same as an arrival. Usually faster than the phones' presence.
     - Global mode leaves Natt while dark (Nattläge off): the new mode's scene (e.g. Morgon).
     - Global mode changes otherwise while dark (e.g. Kväll -> Morgon at Morgon från): the new
       scene, only if the room is off.
@@ -70,6 +72,41 @@ blueprint:
       selector:
         entity:
           domain: input_boolean
+
+    door_lock:
+      name: "Front door lock (optional)"
+      description: >
+        Unlocking it (locked -> unlocked) counts as an arrival when it's dark and the house is
+        empty or became occupied within the arrival window.
+      default: []
+      selector:
+        entity:
+          domain: lock
+          multiple: true
+
+    door_sensor:
+      name: "Front door contact (optional)"
+      description: "Opening it (off -> on) counts as an arrival, like the lock."
+      default: []
+      selector:
+        entity:
+          domain: binary_sensor
+          device_class: door
+          multiple: true
+
+    arrival_window:
+      name: "Arrival window (minutes)"
+      description: >
+        A door event still counts as an arrival this long after the house became occupied (the
+        phone can arrive first). Later, someone is home and manages the lights.
+      default: 5
+      selector:
+        number:
+          min: 0
+          max: 30
+          step: 1
+          unit_of_measurement: min
+          mode: box
 
     morning_on:
       name: "Light up in the morning"
@@ -136,6 +173,19 @@ trigger:
     to: "on"
     id: arrival
 
+  # Front door: empty lists (the default) attach nothing
+  - platform: state
+    entity_id: !input door_lock
+    from: "locked"
+    to: "unlocked"
+    id: door
+
+  - platform: state
+    entity_id: !input door_sensor
+    from: "off"
+    to: "on"
+    id: door
+
   - platform: sun
     event: sunset
     offset: !input sunset_offset
@@ -164,6 +214,7 @@ variables:
   sunrise_off: !input sunrise_off
   morning_on: !input morning_on
   sunrise_transition: !input sunrise_transition
+  arrival_window: !input arrival_window
 
   from_mode: "{{ trigger.from_state.state if trigger.id == 'mode_change' else '' }}"
   to_mode: "{{ trigger.to_state.state if trigger.id == 'mode_change' else '' }}"
@@ -175,6 +226,10 @@ variables:
     {{ (expand(lights) | selectattr('state','eq','on') | list | count) > 0 }}
 
   anyone_home: "{{ is_state(occupancy_sensor, 'on') }}"
+  # Empty, or occupied for less than the arrival window (the phone got home first)
+  door_arrival: >-
+    {{ not anyone_home or
+       (now() - states[occupancy_sensor].last_changed).total_seconds() < arrival_window * 60 }}
 
   # The area's lights that are on, outermost groups only (a light that is a member of another
   # light in the area is left to that group), so each bulb gets one command. HA groups list
@@ -217,6 +272,8 @@ condition:
     value_template: >-
       {% if trigger.id == 'arrival' %}
         {{ dark and not any_lights_on and not night_on }}
+      {% elif trigger.id == 'door' %}
+        {{ dark and door_arrival and not any_lights_on and not night_on }}
       {% elif trigger.id == 'sunset' %}
         {{ anyone_home and not any_lights_on and not night_on }}
       {% elif trigger.id == 'sunrise' %}

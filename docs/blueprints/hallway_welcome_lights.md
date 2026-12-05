@@ -1,11 +1,11 @@
 # Hallway welcome lights: lit while dark, someone is home and Nattläge is off
 
 File: [`blueprints/automations/hallway_welcome_lights.yaml`](../../blueprints/automations/hallway_welcome_lights.yaml)
-Current version: **v0.6.0**
+Current version: **v0.7.0**
 
 Keeps a room lit while it's dark, the house is occupied and Nattläge is off. Used for
 *Hallen uppe*: the main entrance and the critical path to every room, with no motion sensor.
-Evening scene from sunset or arrival, off in Nattläge (only the Nattbelysning lights stay on), off at
+Evening scene from sunset or arrival (phones, or the front door being unlocked or opened), off in Nattläge (only the Nattbelysning lights stay on), off at
 sunrise. The Morgon scene when Nattläge ends in the dark is optional (*Light up in the morning*),
 and off for Hallen uppe: Nattläge can end from one phone's Focus while someone is still asleep,
 and the hallway light reaches the bedroom.
@@ -15,11 +15,14 @@ access (residents and guests). People are managed there only, never in this auto
 
 ## Behaviour
 
-All triggers require the house to be occupied (arrival makes it occupied).
+All triggers except the front door require the house to be occupied (arrival makes it occupied).
+The front door counts while the house is still empty: the lock is usually unlocked before the
+phones' presence catches up, so the light is on when the door opens.
 
 | Trigger | Condition | Result |
 |---|---|---|
 | House occupied sensor `off` → `on` (first person or guest home) | dark, room off, Nattläge off | current mode's scene |
+| Front door lock `locked` → `unlocked`, or door contact `off` → `on` (optional) | dark, house **empty or occupied for less than the arrival window** (5 min), room off, Nattläge off | current mode's scene, like an arrival |
 | Sunset (± offset) | room off, Nattläge off | current mode's scene (Kväll) |
 | Global mode → **Natt** (Nattläge) | — | nothing: the house's all-off (`script.lampor`) turns the room off |
 | Global mode leaves **Natt** (Nattläge off) | dark | new mode's scene: **Morgon** after *Morgon från* (only with *Light up in the morning* on), Kväll before |
@@ -34,7 +37,8 @@ automation. At sunrise only the area's outermost lights that are on get the comm
 is a member of another light group in the area, HA or Zigbee2MQTT, is left to that group), so each bulb gets one
 command. For Hallen uppe that's `light.hallen_uppe_taklampor`, which reaches all six bulbs. The room's Natt scene is only used from its Hue remote.
 
-Only the transition from empty to occupied counts as an arrival. If someone is already home, a
+Only the transition from empty to occupied counts as an arrival, and the front door only while
+the house is empty or within the arrival window after it became occupied. If someone is already home, a
 later arrival doesn't trigger it: whoever is home manages the lights. Guests are treated like
 residents. Changes from `unknown`/`unavailable` (e.g. after an HA restart) are ignored.
 
@@ -65,6 +69,9 @@ If no scene matches, a warning is logged (logger `blueprints.hallway_welcome_lig
 | Global mode helper | `input_select` | — | `input_select.hemmalage` |
 | Variant to apply | number (1–10) | 1 | 1 |
 | Night mode toggle | `input_boolean` | none | `input_boolean.nattlage` |
+| Front door lock | `lock`, optional | none | `lock.huvudentre` |
+| Front door contact | `binary_sensor` (door), optional | none | `binary_sensor.huvudentre_dorr` |
+| Arrival window | minutes (0–30) | 5 | 5 |
 | Light up in the morning | boolean | on | **off** |
 | Sunset offset | `HH:MM:SS`, may be negative | `00:00:00` | `00:00:00` |
 | Turn off at sunrise | boolean | on | on |
@@ -73,6 +80,10 @@ If no scene matches, a warning is logged (logger `blueprints.hallway_welcome_lig
 | Scene transition | seconds | 2 | 2 |
 
 ## Setup for Hallen uppe
+
+- The automation keeps its last **20 runs** (`trace: stored_traces: 20`, set in YAML next to
+  `use_blueprint`; the default is 5). Sunrise and mode changes otherwise push an evening's
+  arrival out of the trace list within a day.
 
 - `light.hallen_uppe_taklampor` is **not** in `scene.kvallsbelysning_inne`: this blueprint is the
   only automation turning the hallway on.
@@ -86,6 +97,13 @@ If no scene matches, a warning is logged (logger `blueprints.hallway_welcome_lig
   remote only).
 
 ## Notes
+
+- **Front door:** the lock and contact (`lock.huvudentre`, `binary_sensor.huvudentre_dorr`) run
+  on the lock's batteries. In early Dec 2026 they were at 8 %: the contact reported no openings for
+  days and both were unavailable for hours, so the door trigger only helps with fresh batteries.
+  The phones' arrival trigger still works without it. Unlocking from inside while the house
+  counts as empty (someone home without a tracked phone, guest mode off) also lights the room;
+  harmless in the dark.
 
 - **Sunset vs. global mode:** the scene follows `input_select.hemmalage`, which *Hemläge* sets to
   Kväll 30 min before sunset, so the sunset trigger always gets the Kväll scene.
@@ -120,10 +138,17 @@ isn't also turned off by *Turn off lights at sunrise*.
 
 From **v0.5.0**: nothing to change.
 
+From **v0.6.0**: nothing to change; the front door inputs are empty by default (no door
+trigger). For Hallen uppe, set *Front door lock* and *Front door contact*.
+
 From **v0.5.x**: nothing to change; *Light up in the morning* defaults to on (the old behaviour).
 Hallen uppe sets it off.
 
 ## Changelog
+
+- **v0.7.0**: Optional front door trigger: the lock being unlocked or the door contact opening
+  counts as an arrival while it's dark and the house is empty or became occupied within the
+  *Arrival window* (default 5 min). Usually faster than the phones' presence.
 
 - **v0.6.0**: New input *Light up in the morning* (default on). Off: a change of the global mode
   to Morgon does nothing, so Nattläge ending (e.g. from a phone's Focus) doesn't light the room
