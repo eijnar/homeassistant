@@ -167,7 +167,7 @@ only while `huset_ar_besatt` is on and Tyst läge is off:
 | When | Does |
 |---|---|
 | Kväll, someone enters, bed lamp and ceiling off, and no active scene in the room other than *Kvällsläge (tomt)* ([active scene sensor](dashboards.md#active-scene-sensor)) | `scene.kvallsmys` (2 s fade) |
-| Kväll, no presence for 10 min, and *Kvällsmys* still the active scene | bed lamp and ceiling off; the window lamp stays as *Kvällsbelysning* set it |
+| Kväll, no presence for 1 min, and *Kvällsmys* still the active scene | bed lamp and ceiling off; the window lamp stays as *Kvällsbelysning* set it |
 | `hemmalage` becomes Natt | `scene.sovrummet_godnatt` (all off, curtain closed) |
 | Morning, daytime, Hemläge changes while someone is there | nothing |
 
