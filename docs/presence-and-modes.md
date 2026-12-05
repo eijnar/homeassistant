@@ -35,7 +35,7 @@ as home. Never give a service account a device tracker.
 |---|---|
 | *Lämna hemmet* | `huset_ar_besatt` on → off for 10 s → lock the front door; run `script.lampor` once there's no indoor activity (see below) |
 | *Komma hem* | `huset_ar_besatt` off → on while `sun.sun` is below the horizon → turn on `light.lampor_altanen_overhang` (transition 5 s). The hallway is left to the welcome lights. |
-| *Sovrum - Närvarostyrd scen* | condition `huset_ar_besatt` on |
+| [*Sovrummet - Kvällsmys vid närvaro*](#bedroom-presence) | condition `huset_ar_besatt` on |
 | [Hallway welcome lights](blueprints/hallway_welcome_lights.md) | arrival = `huset_ar_besatt` off → on, or the front door unlocked/opened while it is off (or turned on < 5 min ago); sunset scene only if on |
 
 ## Indoor activity (safety net)
@@ -141,12 +141,44 @@ edit the scene in the scene editor and test it there. Automations only pick whic
 | Morning | *Turn off lights at sunrise* | fades out the lights in both labels' scenes, see [Sunrise](#sunrise-automationturn_off_lights_at_sunrise) |
 | Hallway (Hallen uppe) | [Hallway welcome lights](blueprints/hallway_welcome_lights.md) | the hallway's labelled scenes (Dag, Morgon, Kväll, Natt), the same ones its Hue remote uses |
 | Rooms with a Hue remote | [Hue Remote V2](blueprints/hue_remote_v2.md) | the room's labelled scenes |
+| Bedroom (Sovrummet) | [*Sovrummet - Kvällsmys vid närvaro*](#bedroom-presence), on presence in Kväll and at Natt | `scene.kvallsmys`, `scene.sovrummet_godnatt` |
 
 Exception: [Room lights](blueprints/room_lights.md) in utility rooms set brightness from the
 global helpers, because a scene per room and mode would be overkill for one ceiling light.
 
 Lights that aren't mood lights (e.g. the hallway ceiling) are kept out of
 `scene.kvallsbelysning_inne`, so each light has one automation that turns it on.
+
+### Bedroom presence
+
+Sensor: an **Aqara FP2** (mmWave) on the HomeKit Controller integration, re-paired 5 Dec 2026
+after a move. It covers the **whole room as one zone** (no bed/floor zones; the room is too small
+for them), so someone asleep in bed counts as present all night and "got out of bed" can't be
+detected.
+
+| Entity | What |
+|---|---|
+| `binary_sensor.sovrummet_narvaro` (*Sovrummet FP2 Närvaro*) | someone in the room |
+| `sensor.sovrummet_ljusniva` (*Sovrummet FP2 Ljusnivå*) | light level, lx (not used yet) |
+
+Automation *Sovrummet - Kvällsmys vid närvaro* (`automation.sovrummet_kvallsmys_vid_narvaro`),
+only while `huset_ar_besatt` is on and Tyst läge is off:
+
+| When | Does |
+|---|---|
+| Kväll, someone enters, bed lamp and ceiling off, and no active scene in the room other than *Kvällsläge (tomt)* ([active scene sensor](dashboards.md#active-scene-sensor)) | `scene.kvallsmys` (2 s fade) |
+| Kväll, no presence for 1 min, and *Kvällsmys* still the active scene | bed lamp and ceiling off; the window lamp stays as *Kvällsbelysning* set it |
+| `hemmalage` becomes Natt | `scene.sovrummet_godnatt` (all off, curtain closed) |
+| Morning, daytime, Hemläge changes while someone is there | nothing |
+
+- **Never overrides a choice:** a scene picked by hand (Säxxy tajm, Godnatt, …) or lamps adjusted
+  by hand clear or change the active scene, so the automation leaves the room alone.
+- **No morning scene:** presence can't tell asleep from awake, so *Godmorgon* stays manual
+  (dashboard, remote).
+- **The window lamp belongs to *Kvällsbelysning*:** this automation only turns it on as part of
+  *Kvällsmys* and never sets it back to 20 % (*Kvällsläge (tomt)*); the scene is still on the
+  dashboard.
+- Stores 20 traces.
 
 ### Scene labels
 
@@ -231,7 +263,7 @@ becomes Natt, which is why it is only ever set by Nattläge:
 | Automation | On Natt |
 |---|---|
 | *Lampor - Nattläge* | [`script.lampor`](#all-off-scriptlampor) (all off except Auto, Nattbelysning lights and guest rooms), then the scenes labelled Nattbelysning |
-| *Sovrum - Närvarostyrd scen* | `scene.sovrummet_godnatt`; then ignores presence |
+| [*Sovrummet - Kvällsmys vid närvaro*](#bedroom-presence) | `scene.sovrummet_godnatt` |
 | *Luftrenaren* | air purifier to night speed (23 %); back to Auto when leaving Natt |
 | [Hallway welcome lights](blueprints/hallway_welcome_lights.md) | nothing: Hallen uppe stays off (turned off by `script.lampor`). When Natt ends it stays off too (*Light up in the morning* is off since v0.6.0), except Natt → Kväll before *Morgon från*. |
 | Room lights, Hue remotes | Natt brightness / scenes |
@@ -315,5 +347,6 @@ Changes are made one step at a time. This page is updated as each is done.
 | ✔ – | Two lists described the same lights: the Nattlampor/Kvällslampor labels (what the all-off leaves on, what sunrise turns off) and the scenes (how they look), and they drifted. The all-off also sent to a Z2M group and its bulbs (bedroom ceiling: 4 Zigbee commands for one lamp; Gillestugan: 12). Outdoor lights had their own sunset/sunrise automation. | Done (5 Dec 2026): [scene labels](#scene-labels) Kvällsbelysning and Nattbelysning; new `scene.kvallsbelysning_ute`; *Kvällsbelysning* (renamed from *Kvällsbelysning inomhus*) and *Lampor - Nattläge* target the labels; `script.lampor` keeps Nattbelysning lights on and sends only to the outermost group (HA and Z2M); sunrise reads the scenes. *Utomhuslampor vid solnedgång* switched off. |
 | – | Leftovers from the scene labels. | Step 3, after one full sunset → Natt → sunrise cycle: delete *Utomhuslampor vid solnedgång*, `scene.nattlage` and `scene.koket_nattlage`; remove the Nattlampor and Kvällslampor labels. |
 | ✔ – | *Sovrum - Närvarostyrd scen* turned on `light.sovrum_kvallampa` and `light.lampa_sovrummet_fonster` (20 %), which don't exist, so that step did nothing. Four bedroom scenes (Dagläge, Godmorgon på riktigt, Godnatt, Kvällsmys) also pointed at the old `light.lampa_sovrummet_sanglampa` / `light.lampa_sovrummet_fonster`, so they skipped those lamps. | Done (5 Dec 2026): the scenes use `light.sovrummet_sanglampa` / `light.sovrummet_fonsterlampa` (same levels); `scene.sovrummet_kvallslage_tomt` also turns the bed lamp off. In Kväll the automation applies that scene whenever the room is empty (instead of the missing lamp), and after 3 min without presence (instead of all off + the missing window lamp). |
+| – | *Sovrum - Närvarostyrd scen* (off since at least 2 Dec) put a scene on every time presence or Hemläge changed: it replaced scenes picked by hand, applied Dagläge (all off) when someone walked in by day, and lit *Godmorgon* on a sleeping person when Nattläge ended. It also set the window lamp to 20 % when the room was empty, against *Kvällsbelysning*'s 50 %. | 5 Dec 2026: replaced by [*Sovrummet - Kvällsmys vid närvaro*](#bedroom-presence) on the re-paired FP2. Delete the old automation after a few evenings with the new one. |
 | ✔ – | *Lampor - Nattläge* had a `godmorgon` trigger with no action. | Done: removed with the scene labels. |
 | ✔ – | Pets trigger the motion/presence sensors (Hallen nere, Tvättstugan mmWave, Sovrummet FP2), so they may turn lights on, e.g. at night. | Closed (5 Dec 2026): not a problem in practice. Pets only reach some areas, and at night the lights come on at the low Natt level. |
