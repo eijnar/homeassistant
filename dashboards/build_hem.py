@@ -32,6 +32,25 @@ TEMP_COLORS = [
     {"value": 20, "color": "#E8613D"},
 ]
 
+# Appliances
+POWER = "sensor.tibber_pulse_sjugardsvagen_10_effekt"            # whole house, W
+# Threshold helpers (Settings > Helpers > Threshold) on each plug's power, see docs/dashboards.md
+WASHER = dict(name="Tvättmaskinen", icon="mdi:washing-machine", hash="tvattstugan",
+              running="binary_sensor.tvattstugan_uttag_tvattstugan_tvattmaskinen_tvattmaskinen_kor",
+              power="sensor.uttag_tvattstugan_tvattmaskinen_power")
+DISHWASHER = dict(name="Diskmaskinen", icon="mdi:dishwasher", hash="koket",
+                  running="binary_sensor.koket_diskmaskinen_kor",
+                  power="sensor.koket_diskmaskinen_effekt")
+PURIFIER = "fan.wellbeing_sovrummet_luftrenare_fanspeed"
+PURIFIER_FILTER = "sensor.wellbeing_sovrummet_luftrenare_filterlife"   # %
+ECO2 = "sensor.wellbeing_sovrummet_luftrenare_eco2"                    # ppm
+PM25 = "sensor.wellbeing_sovrummet_luftrenare_pm2_5"                   # µg/m³
+FILTER_LOW = 10      # % left: "Byt filter"
+ECO2_BAD = 1000      # ppm: "Dålig luft"
+PM25_BAD = 25        # µg/m³
+APPLE_TV = ("media_player.vardagsrummet_2", "remote.vardagsrummet")
+
+
 def L(entity, name, icon):
     """A lamp: outermost light only (a group, not its members)."""
     return {"entity": entity, "name": name, "icon": icon}
@@ -47,12 +66,13 @@ FLOORS = [
         dict(hash="koket", name="Köket", icon="mdi:countertop", lights=[
             L("light.koket_fonsterlampor", "Fönsterlampor", "mdi:lamp"),
             L("light.lampa_koket_koks_bordet", "Köksbordet", "mdi:ceiling-light"),
-        ], scenes=[]),
+        ], scenes=[], extras=lambda: [*machine_cards(DISHWASHER),
+                                      *media_cards("media_player.unnamed_room_2")]),
         dict(hash="vardagsrummet", name="Vardagsrummet", icon="mdi:sofa", lights=[
             L("light.lampa_vardagsrummet_taket", "Taklampa", "mdi:ceiling-light"),
         ], scenes=[
             S("scene.tv_lage", "TV", "mdi:television"),
-        ]),
+        ], extras=lambda: apple_tv_cards()),
         dict(hash="sovrummet", name="Sovrummet", icon="mdi:bed", lights=[
             L("light.lampor_sovrummet_tak", "Taklampa", "mdi:ceiling-light"),
             L("light.sovrummet_sanglampa", "Sänglampa", "mdi:lamp"),
@@ -64,7 +84,8 @@ FLOORS = [
             S("scene.sovrummet_kvallsmys", "Säxxy tajm", "mdi:heart"),
             S("scene.sovrummet_kvallslage_tomt", "Kväll (tomt)", "mdi:bed-empty"),
             S("scene.sovrummet_godnatt", "Godnatt", "mdi:weather-night"),
-        ]),
+        ], extras=lambda: [*purifier_cards(), *curtain_cards("cover.gardin_sovrummet_fonstret"),
+                           *media_cards("media_player.sovrummet")]),
         dict(hash="hallen-uppe", name="Hallen uppe", icon="mdi:door", lights=[
             L("light.hallen_uppe_taklampor", "Taklampor", "mdi:ceiling-light-multiple"),
         ], scenes=[
@@ -102,9 +123,12 @@ FLOORS = [
         dict(hash="relax", name="Relax", icon="mdi:spa", lights=[
             L("light.lampa_relaxen_taklampa", "Taklampa", "mdi:ceiling-light"),
         ], scenes=[]),
+        dict(hash="tvattstugan", name="Tvättstugan", icon="mdi:washing-machine", lights=[
+            L("light.lampa_tvattstugan_taklampa", "Taklampa", "mdi:ceiling-light"),
+        ], scenes=[], extras=lambda: [*machine_cards(WASHER),
+                                      *media_cards("media_player.tvattstugan")]),
         dict(hash="ovriga-rum", name="Övriga rum", icon="mdi:door-closed", lights=[
             L("light.lampa_garderoben_taklampa", "Garderoben", "mdi:hanger"),
-            L("light.lampa_tvattstugan_taklampa", "Tvättstugan", "mdi:washing-machine"),
             L("light.lampa_toeletten_nere_taklampa", "Toaletten nere", "mdi:toilet"),
             L("light.lampa_pannrummet_taket", "Pannrummet", "mdi:fire"),
             L("light.lampa_fermenteringsrummet_taklampa", "Fermenteringsrummet", "mdi:glass-mug-variant"),
@@ -237,9 +261,167 @@ def room_popup(room):
                   for s in room["scenes"]]
     cards.append(separator("Lampor", "mdi:lightbulb-group-outline"))
     cards += [slider(l) for l in room["lights"]]
+    if room.get("extras"):
+        cards += room["extras"]()
     off = {"name": "Släck", "show_name": True, "icon": "mdi:lightbulb-off-outline",
            "tap_action": room_off_action(ents)}
     return popup(room["hash"], room["name"], room["icon"], cards, sub_buttons=[off])
+
+
+# Shown on buttons that only carry an icon: show_name hides the text but the empty name box
+# still takes the width, so hide it too
+ICON_ONLY = {"show_name": False,
+             "styles": (".bubble-name-container { display: none !important; }\n"
+                        ".bubble-wrapper { justify-content: center !important; }\n")}
+
+
+def action(service, target, **data):
+    a = {"action": "perform-action", "perform_action": service, "target": target}
+    if data:
+        a["data"] = data
+    return a
+
+
+def template_tile(primary, secondary, icon, color, tap, columns=12, visibility=None):
+    """A Mushroom template card (Jinja text and colour)."""
+    card = {
+        "type": "custom:mushroom-template-card",
+        "primary": primary,
+        "secondary": secondary,
+        "icon": icon,
+        "icon_color": color,
+        "tap_action": tap,
+        "hold_action": {"action": "more-info"},
+        "grid_options": {"columns": columns},
+    }
+    if visibility:
+        card["visibility"] = visibility
+    return card
+
+
+def running_text(m):
+    """'Kör · 42 min · 1 950 W' while the machine runs, otherwise 'Av'."""
+    return (f"{{% set r = states.{m['running']} %}}"
+            "{% if r and r.state == 'on' %}"
+            "Kör · {{ ((now() - r.last_changed).total_seconds() // 60) | int }} min · "
+            f"{{{{ states('{m['power']}') | float(0) | round(0) | int }}}} W"
+            "{% else %}Av{% endif %}")
+
+
+def machine_cards(m):
+    """A washing machine/dishwasher: status only. No on/off: the plug would cut a running program."""
+    color = f"{{{{ 'amber' if is_state('{m['running']}', 'on') else 'disabled' }}}}"
+    tile = template_tile(m["name"], running_text(m), m["icon"], color,
+                         {"action": "more-info", "entity": m["power"]})
+    return [separator(m["name"], m["icon"]), tile]
+
+
+def media_cards(entity, name="Högtalare"):
+    return [
+        separator("Media", "mdi:speaker"),
+        {"type": "custom:bubble-card", "card_type": "media-player", "entity": entity,
+         "name": name, "icon": "mdi:speaker", "cover_background": True,
+         "hide": {"power_button": True}, "grid_options": {"columns": 12}},
+    ]
+
+
+def apple_tv_cards():
+    player, remote = APPLE_TV
+    pad = [("menu", "mdi:arrow-left"), ("up", "mdi:chevron-up"), ("home", "mdi:home-outline"),
+           ("left", "mdi:chevron-left"), ("select", "mdi:circle-outline"), ("right", "mdi:chevron-right"),
+           ("volume_down", "mdi:volume-minus"), ("down", "mdi:chevron-down"), ("volume_up", "mdi:volume-plus")]
+    return [
+        separator("TV", "mdi:television"),
+        {"type": "custom:bubble-card", "card_type": "media-player", "entity": player,
+         "name": "Apple TV", "icon": "mdi:apple", "cover_background": True,
+         "grid_options": {"columns": 12}},
+        *[name_button(cmd, icon, action("remote.send_command", {"entity_id": remote}, command=cmd),
+                      columns=4, extra=ICON_ONLY) for cmd, icon in pad],
+    ]
+
+
+def purifier_cards():
+    preset = lambda p: action("fan.set_preset_mode", {"entity_id": PURIFIER}, preset_mode=p)
+    chip = lambda e, icon: {"type": "entity", "entity": e, "icon": icon, "content_info": "state",
+                            "tap_action": {"action": "more-info"}}
+    return [
+        separator("Luft", "mdi:air-purifier"),
+        {"type": "custom:bubble-card", "card_type": "button", "button_type": "slider",
+         "entity": PURIFIER, "name": "Luftrenare", "icon": "mdi:air-purifier",
+         "grid_options": {"columns": 12}},
+        name_button("Auto", "mdi:fan-auto", preset("Auto"), columns=4),
+        name_button("Manuell", "mdi:fan", preset("Manual"), columns=4),
+        name_button("Av", "mdi:fan-off", preset("PowerOff"), columns=4),
+        template_tile("Byt filter",
+                      f"Filtret har {{{{ states('{PURIFIER_FILTER}') }}}} % kvar",
+                      "mdi:air-filter", "red", {"action": "more-info", "entity": PURIFIER_FILTER},
+                      visibility=[{"condition": "numeric_state", "entity": PURIFIER_FILTER,
+                                   "below": FILTER_LOW}]),
+        {"type": "custom:mushroom-chips-card", "alignment": "center", "chips": [
+            chip(PM25, "mdi:blur"),
+            chip(ECO2, "mdi:molecule-co2"),
+            chip("sensor.wellbeing_sovrummet_luftrenare_humidity", "mdi:water-percent"),
+            chip("sensor.sovrummet_luftrenare_sovrummet_temperatur", "mdi:thermometer"),
+        ], "grid_options": {"columns": 12}},
+        {"type": "custom:mini-graph-card", "name": "Koldioxid (eCO2)", "icon": "mdi:molecule-co2",
+         "entities": [{"entity": ECO2, "name": "eCO2"}], "hours_to_show": 24,
+         "points_per_hour": 4, "line_width": 3, "hour24": True, "decimals": 0,
+         "color_thresholds": [{"value": 600, "color": "#7BC67B"}, {"value": 900, "color": "#E8A33D"},
+                              {"value": 1200, "color": "#E8613D"}],
+         "show": {"fill": "fade", "extrema": True, "labels": "hover", "points": "hover"},
+         "grid_options": {"columns": 12}},
+    ]
+
+
+def curtain_cards(entity):
+    return [
+        separator("Gardin", "mdi:curtains"),
+        {"type": "custom:bubble-card", "card_type": "cover", "entity": entity, "name": "Gardin",
+         "icon_open": "mdi:curtains", "icon_close": "mdi:curtains-closed",
+         "grid_options": {"columns": 12}},
+    ]
+
+
+def lamp_tile():
+    """Full-width 'N lampor tända' tile under the chips; glows like a lit room."""
+    text = ("{% set n = states('" + LIT_SENSOR + "') | int(0) %}"
+            "{{ 'Inga tända' if n == 0 else n ~ (' tänd' if n == 1 else ' tända') }}")
+    lit = f"(parseInt(hass.states['{LIT_SENSOR}']?.state) > 0)"
+    styles = (
+        f".bubble-container {{ background: ${{{lit} ? '{ACCENT_TILE}' : ''}} !important; }}\n"
+        f".bubble-icon-container {{ background-color: ${{{lit} ? '{ACCENT_BG}' : ''}} !important; }}\n"
+        f".bubble-icon {{ color: ${{{lit} ? '{ACCENT}' : ''}} !important; }}\n"
+    )
+    off = {"name": "Släck allt", "icon": "mdi:lightbulb-group-off-outline",
+           "tap_action": HOUSE_ACTIONS[2]["action"],
+           "visibility": [{"condition": "numeric_state", "entity": LIT_SENSOR, "above": 0}]}
+    card = name_button("Lampor", "mdi:lightbulb-group", nav("tanda"), columns=12,
+                       extra={"state_content": text, "styles": styles})
+    card["sub_button"] = {"main": [off]}
+    return card
+
+
+def status_tiles():
+    """Start page 'Status': house power, plus tiles that only show when they matter."""
+    kw = f"{{{{ (states('{POWER}') | float(0) / 1000) | round(1) | string | replace('.', ',') }}}} kW"
+    tiles = [template_tile(kw, "Effekt just nu", "mdi:flash", "amber",
+                           {"action": "more-info", "entity": POWER}, columns=6)]
+    for m in (WASHER, DISHWASHER):
+        tiles.append(template_tile(f"{m['name']} kör", running_text(m), m["icon"], "amber",
+                                   nav(m["hash"]), columns=6,
+                                   visibility=[{"condition": "state", "entity": m["running"],
+                                                "state": "on"}]))
+    tiles.append(template_tile("Byt filter", "Luftrenaren i sovrummet", "mdi:air-filter", "red",
+                               nav("sovrummet"), columns=6,
+                               visibility=[{"condition": "numeric_state", "entity": PURIFIER_FILTER,
+                                            "below": FILTER_LOW}]))
+    tiles.append(template_tile("Dålig luft", "Sovrummet",
+                               "mdi:weather-windy", "orange", nav("sovrummet"), columns=6,
+                               visibility=[{"condition": "or", "conditions": [
+                                   {"condition": "numeric_state", "entity": ECO2, "above": ECO2_BAD},
+                                   {"condition": "numeric_state", "entity": PM25, "above": PM25_BAD},
+                               ]}]))
+    return tiles
 
 
 def lit_popup():
@@ -265,11 +447,6 @@ def lit_sensor_template():
 
 
 def header_cards():
-    count = "{% set n = states(entity) | int(0) %}"
-    # show_name only hides the text; the empty name box still takes the width, so hide it too
-    icon_only = {"show_name": False,
-                 "styles": (".bubble-name-container { display: none !important; }\n"
-                            ".bubble-wrapper { justify-content: center !important; }\n")}
     return [
         {
             "type": "custom:mushroom-title-card",
@@ -295,15 +472,6 @@ def header_cards():
                 },
                 {
                     "type": "template",
-                    "entity": LIT_SENSOR,
-                    "icon": "mdi:lightbulb-group",
-                    "icon_color": count + "{{ 'amber' if n > 0 else 'disabled' }}",
-                    "content": count + "{{ n }} {{ 'lampa' if n == 1 else 'lampor' }} tända",
-                    "tap_action": nav("tanda"),
-                    "hold_action": {"action": "none"},
-                },
-                {
-                    "type": "template",
                     "entity": "input_select.hemmalage",
                     "icon": ("{{ {'Morgon': 'mdi:weather-sunset-up', 'Dag': 'mdi:white-balance-sunny', "
                              "'Kväll': 'mdi:weather-sunset-down', 'Natt': 'mdi:weather-night'}"
@@ -325,8 +493,10 @@ def header_cards():
                 },
             ],
         },
+        lamp_tile(),
+        *status_tiles(),
         separator("Huset", "mdi:home-lightbulb-outline"),
-        *[name_button(a["name"], a["icon"], a["action"], columns=4, extra=icon_only)
+        *[name_button(a["name"], a["icon"], a["action"], columns=4, extra=ICON_ONLY)
           for a in HOUSE_ACTIONS],
     ]
 
