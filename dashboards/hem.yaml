@@ -94,9 +94,10 @@ views:
         columns: 6
     - type: custom:mushroom-template-card
       primary: Tvättmaskinen kör
-      secondary: '{% set r = states.binary_sensor.tvattmaskinen_kor %}{% if r and r.state == ''on'' %}Kör · {{ ((now()
-        - r.last_changed).total_seconds() // 60) | int }} min · {{ states(''sensor.uttag_tvattstugan_tvattmaskinen_power'')
-        | float(0) | round(0) | int }} W{% else %}Av{% endif %}'
+      secondary: '{% set r = states.binary_sensor.tvattstugan_uttag_tvattstugan_tvattmaskinen_tvattmaskinen_kor
+        %}{% if r and r.state == ''on'' %}Kör · {{ ((now() - r.last_changed).total_seconds() // 60) | int }} min
+        · {{ states(''sensor.uttag_tvattstugan_tvattmaskinen_power'') | float(0) | round(0) | int }} W{% else %}Av{%
+        endif %}'
       icon: mdi:washing-machine
       icon_color: amber
       tap_action:
@@ -108,12 +109,12 @@ views:
         columns: 6
       visibility:
       - condition: state
-        entity: binary_sensor.tvattmaskinen_kor
+        entity: binary_sensor.tvattstugan_uttag_tvattstugan_tvattmaskinen_tvattmaskinen_kor
         state: 'on'
     - type: custom:mushroom-template-card
       primary: Diskmaskinen kör
-      secondary: '{% set r = states.binary_sensor.diskmaskinen_kor %}{% if r and r.state == ''on'' %}Kör · {{ ((now()
-        - r.last_changed).total_seconds() // 60) | int }} min · {{ states(''sensor.koket_diskmaskinen_effekt'')
+      secondary: '{% set r = states.binary_sensor.koket_diskmaskinen_kor %}{% if r and r.state == ''on'' %}Kör ·
+        {{ ((now() - r.last_changed).total_seconds() // 60) | int }} min · {{ states(''sensor.koket_diskmaskinen_effekt'')
         | float(0) | round(0) | int }} W{% else %}Av{% endif %}'
       icon: mdi:dishwasher
       icon_color: amber
@@ -126,7 +127,7 @@ views:
         columns: 6
       visibility:
       - condition: state
-        entity: binary_sensor.diskmaskinen_kor
+        entity: binary_sensor.koket_diskmaskinen_kor
         state: 'on'
     - type: custom:mushroom-template-card
       primary: Byt filter
@@ -824,11 +825,12 @@ views:
         icon: mdi:dishwasher
       - type: custom:mushroom-template-card
         primary: Diskmaskinen
-        secondary: '{% set r = states.binary_sensor.diskmaskinen_kor %}{% if r and r.state == ''on'' %}Kör · {{
-          ((now() - r.last_changed).total_seconds() // 60) | int }} min · {{ states(''sensor.koket_diskmaskinen_effekt'')
+        secondary: '{% set r = states.binary_sensor.koket_diskmaskinen_kor %}{% if r and r.state == ''on'' %}Kör
+          · {{ ((now() - r.last_changed).total_seconds() // 60) | int }} min · {{ states(''sensor.koket_diskmaskinen_effekt'')
           | float(0) | round(0) | int }} W{% else %}Av{% endif %}'
         icon: mdi:dishwasher
-        icon_color: '{{ ''amber'' if is_state(''binary_sensor.diskmaskinen_kor'', ''on'') else ''disabled'' }}'
+        icon_color: '{{ ''amber'' if is_state(''binary_sensor.koket_diskmaskinen_kor'', ''on'') else ''disabled''
+          }}'
         tap_action:
           action: more-info
           entity: sensor.koket_diskmaskinen_effekt
@@ -1946,11 +1948,13 @@ views:
         icon: mdi:washing-machine
       - type: custom:mushroom-template-card
         primary: Tvättmaskinen
-        secondary: '{% set r = states.binary_sensor.tvattmaskinen_kor %}{% if r and r.state == ''on'' %}Kör · {{
-          ((now() - r.last_changed).total_seconds() // 60) | int }} min · {{ states(''sensor.uttag_tvattstugan_tvattmaskinen_power'')
-          | float(0) | round(0) | int }} W{% else %}Av{% endif %}'
+        secondary: '{% set r = states.binary_sensor.tvattstugan_uttag_tvattstugan_tvattmaskinen_tvattmaskinen_kor
+          %}{% if r and r.state == ''on'' %}Kör · {{ ((now() - r.last_changed).total_seconds() // 60) | int }} min
+          · {{ states(''sensor.uttag_tvattstugan_tvattmaskinen_power'') | float(0) | round(0) | int }} W{% else
+          %}Av{% endif %}'
         icon: mdi:washing-machine
-        icon_color: '{{ ''amber'' if is_state(''binary_sensor.tvattmaskinen_kor'', ''on'') else ''disabled'' }}'
+        icon_color: '{{ ''amber'' if is_state(''binary_sensor.tvattstugan_uttag_tvattstugan_tvattmaskinen_tvattmaskinen_kor'',
+          ''on'') else ''disabled'' }}'
         tap_action:
           action: more-info
           entity: sensor.uttag_tvattstugan_tvattmaskinen_power

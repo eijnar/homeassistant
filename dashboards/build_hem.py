@@ -36,10 +36,10 @@ TEMP_COLORS = [
 POWER = "sensor.tibber_pulse_sjugardsvagen_10_effekt"            # whole house, W
 # Threshold helpers (Settings > Helpers > Threshold) on each plug's power, see docs/dashboards.md
 WASHER = dict(name="Tvättmaskinen", icon="mdi:washing-machine", hash="tvattstugan",
-              running="binary_sensor.tvattmaskinen_kor",
+              running="binary_sensor.tvattstugan_uttag_tvattstugan_tvattmaskinen_tvattmaskinen_kor",
               power="sensor.uttag_tvattstugan_tvattmaskinen_power")
 DISHWASHER = dict(name="Diskmaskinen", icon="mdi:dishwasher", hash="koket",
-                  running="binary_sensor.diskmaskinen_kor",
+                  running="binary_sensor.koket_diskmaskinen_kor",
                   power="sensor.koket_diskmaskinen_effekt")
 PURIFIER = "fan.wellbeing_sovrummet_luftrenare_fanspeed"
 PURIFIER_FILTER = "sensor.wellbeing_sovrummet_luftrenare_filterlife"   # %
