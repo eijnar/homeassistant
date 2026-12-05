@@ -1080,8 +1080,10 @@ views:
         tap_action: *id010
       grid_options:
         columns: 6
-      state_content: '{% set n = [''light.lampa_vardagsrummet_taket''] | select(''is_state'', ''on'') | list | count
-        %}{{ (n ~ '' tänd'' ~ (''a'' if n > 1 else '''')) if n > 0 else ''Släckt'' }}'
+      state_content: '{% set a = ((state_attr(''sensor.aktiva_scener'', ''rooms'') or {}).get(''vardagsrummet'')
+        or {}).get(''scene'') %}{% set names = {''scene.tv_lage'': ''TV''} %}{% if a in names %}{{ names[a] }}{%
+        else %}{% set n = [''light.lampa_vardagsrummet_taket''] | select(''is_state'', ''on'') | list | count %}{{
+        (n ~ '' tänd'' ~ (''a'' if n > 1 else '''')) if n > 0 else ''Släckt'' }}{% endif %}'
       styles: |
         .bubble-container { background: ${['light.lampa_vardagsrummet_taket'].some(e => hass.states[e]?.state === 'on') ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
         .bubble-icon-container { background-color: ${['light.lampa_vardagsrummet_taket'].some(e => hass.states[e]?.state === 'on') ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
@@ -1098,10 +1100,14 @@ views:
         tap_action: *id011
       grid_options:
         columns: 6
-      state_content: '{% set n = [''light.lampor_sovrummet_tak'', ''light.sovrummet_sanglampa'', ''light.sovrummet_fonsterlampa'']
+      state_content: '{% set a = ((state_attr(''sensor.aktiva_scener'', ''rooms'') or {}).get(''sovrummet'') or
+        {}).get(''scene'') %}{% set names = {''scene.sovrummet_godmorgon_2'': ''Godmorgon'', ''scene.sovrummet_daglage'':
+        ''Dag'', ''scene.kvallsmys'': ''Kvällsmys'', ''scene.sovrummet_kvallsmys'': ''Säxxy tajm'', ''scene.sovrummet_kvallslage_tomt'':
+        ''Kväll (tomt)'', ''scene.sovrummet_godnatt'': ''Godnatt''} %}{% if a in names %}{{ names[a] }}{% else %}{%
+        set n = [''light.lampor_sovrummet_tak'', ''light.sovrummet_sanglampa'', ''light.sovrummet_fonsterlampa'']
         | select(''is_state'', ''on'') | list | count %}{{ (n ~ '' tänd'' ~ (''a'' if n > 1 else '''')) if n > 0
-        else ''Släckt'' }}{% set t = states(''sensor.sovrummet_luftrenare_sovrummet_temperatur'') %}{{ ('' · ''
-        ~ (t | float | round(1) | string | replace(''.'', '','')) ~ ''°'') if is_number(t) else '''' }}'
+        else ''Släckt'' }}{% endif %}{% set t = states(''sensor.sovrummet_luftrenare_sovrummet_temperatur'') %}{{
+        ('' · '' ~ (t | float | round(1) | string | replace(''.'', '','')) ~ ''°'') if is_number(t) else '''' }}'
       styles: |
         .bubble-container { background: ${['light.lampor_sovrummet_tak', 'light.sovrummet_sanglampa', 'light.sovrummet_fonsterlampa'].some(e => hass.states[e]?.state === 'on') ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
         .bubble-icon-container { background-color: ${['light.lampor_sovrummet_tak', 'light.sovrummet_sanglampa', 'light.sovrummet_fonsterlampa'].some(e => hass.states[e]?.state === 'on') ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
@@ -1118,8 +1124,12 @@ views:
         tap_action: *id012
       grid_options:
         columns: 6
-      state_content: '{% set n = [''light.hallen_uppe_taklampor''] | select(''is_state'', ''on'') | list | count
-        %}{{ (n ~ '' tänd'' ~ (''a'' if n > 1 else '''')) if n > 0 else ''Släckt'' }}'
+      state_content: '{% set a = ((state_attr(''sensor.aktiva_scener'', ''rooms'') or {}).get(''hallen_uppe'') or
+        {}).get(''scene'') %}{% set names = {''scene.01_hallen_uppe_morgon'': ''Morgon'', ''scene.01_hallen_uppe_daglage'':
+        ''Dag'', ''scene.01_hallen_uppe_kvallslage_default'': ''Kväll'', ''scene.02_hallen_uppe_mysigare_ljus'':
+        ''Kväll mys'', ''scene.01_hallen_uppe_nattlage_default'': ''Natt''} %}{% if a in names %}{{ names[a] }}{%
+        else %}{% set n = [''light.hallen_uppe_taklampor''] | select(''is_state'', ''on'') | list | count %}{{ (n
+        ~ '' tänd'' ~ (''a'' if n > 1 else '''')) if n > 0 else ''Släckt'' }}{% endif %}'
       styles: |
         .bubble-container { background: ${['light.hallen_uppe_taklampor'].some(e => hass.states[e]?.state === 'on') ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
         .bubble-icon-container { background-color: ${['light.hallen_uppe_taklampor'].some(e => hass.states[e]?.state === 'on') ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
@@ -1268,6 +1278,10 @@ views:
           tap_action: *id014
         grid_options:
           columns: 6
+        styles: |
+          .bubble-container { background: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['vardagsrummet']?.scene === 'scene.tv_lage' ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
+          .bubble-icon-container { background-color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['vardagsrummet']?.scene === 'scene.tv_lage' ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
+          .bubble-icon { color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['vardagsrummet']?.scene === 'scene.tv_lage' ? '#E8A33D' : ''} !important; }
       - type: custom:bubble-card
         card_type: separator
         name: Lampor
@@ -1511,6 +1525,10 @@ views:
           tap_action: *id024
         grid_options:
           columns: 6
+        styles: |
+          .bubble-container { background: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['sovrummet']?.scene === 'scene.sovrummet_godmorgon_2' ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
+          .bubble-icon-container { background-color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['sovrummet']?.scene === 'scene.sovrummet_godmorgon_2' ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
+          .bubble-icon { color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['sovrummet']?.scene === 'scene.sovrummet_godmorgon_2' ? '#E8A33D' : ''} !important; }
       - type: custom:bubble-card
         card_type: button
         button_type: name
@@ -1525,6 +1543,10 @@ views:
           tap_action: *id025
         grid_options:
           columns: 6
+        styles: |
+          .bubble-container { background: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['sovrummet']?.scene === 'scene.sovrummet_daglage' ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
+          .bubble-icon-container { background-color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['sovrummet']?.scene === 'scene.sovrummet_daglage' ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
+          .bubble-icon { color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['sovrummet']?.scene === 'scene.sovrummet_daglage' ? '#E8A33D' : ''} !important; }
       - type: custom:bubble-card
         card_type: button
         button_type: name
@@ -1539,6 +1561,10 @@ views:
           tap_action: *id026
         grid_options:
           columns: 6
+        styles: |
+          .bubble-container { background: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['sovrummet']?.scene === 'scene.kvallsmys' ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
+          .bubble-icon-container { background-color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['sovrummet']?.scene === 'scene.kvallsmys' ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
+          .bubble-icon { color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['sovrummet']?.scene === 'scene.kvallsmys' ? '#E8A33D' : ''} !important; }
       - type: custom:bubble-card
         card_type: button
         button_type: name
@@ -1553,6 +1579,10 @@ views:
           tap_action: *id027
         grid_options:
           columns: 6
+        styles: |
+          .bubble-container { background: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['sovrummet']?.scene === 'scene.sovrummet_kvallsmys' ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
+          .bubble-icon-container { background-color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['sovrummet']?.scene === 'scene.sovrummet_kvallsmys' ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
+          .bubble-icon { color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['sovrummet']?.scene === 'scene.sovrummet_kvallsmys' ? '#E8A33D' : ''} !important; }
       - type: custom:bubble-card
         card_type: button
         button_type: name
@@ -1567,6 +1597,10 @@ views:
           tap_action: *id028
         grid_options:
           columns: 6
+        styles: |
+          .bubble-container { background: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['sovrummet']?.scene === 'scene.sovrummet_kvallslage_tomt' ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
+          .bubble-icon-container { background-color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['sovrummet']?.scene === 'scene.sovrummet_kvallslage_tomt' ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
+          .bubble-icon { color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['sovrummet']?.scene === 'scene.sovrummet_kvallslage_tomt' ? '#E8A33D' : ''} !important; }
       - type: custom:bubble-card
         card_type: button
         button_type: name
@@ -1581,6 +1615,10 @@ views:
           tap_action: *id029
         grid_options:
           columns: 6
+        styles: |
+          .bubble-container { background: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['sovrummet']?.scene === 'scene.sovrummet_godnatt' ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
+          .bubble-icon-container { background-color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['sovrummet']?.scene === 'scene.sovrummet_godnatt' ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
+          .bubble-icon { color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['sovrummet']?.scene === 'scene.sovrummet_godnatt' ? '#E8A33D' : ''} !important; }
       - type: custom:bubble-card
         card_type: separator
         name: Lampor
@@ -1970,6 +2008,10 @@ views:
           tap_action: *id037
         grid_options:
           columns: 6
+        styles: |
+          .bubble-container { background: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_uppe']?.scene === 'scene.01_hallen_uppe_morgon' ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
+          .bubble-icon-container { background-color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_uppe']?.scene === 'scene.01_hallen_uppe_morgon' ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
+          .bubble-icon { color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_uppe']?.scene === 'scene.01_hallen_uppe_morgon' ? '#E8A33D' : ''} !important; }
       - type: custom:bubble-card
         card_type: button
         button_type: name
@@ -1984,6 +2026,10 @@ views:
           tap_action: *id038
         grid_options:
           columns: 6
+        styles: |
+          .bubble-container { background: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_uppe']?.scene === 'scene.01_hallen_uppe_daglage' ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
+          .bubble-icon-container { background-color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_uppe']?.scene === 'scene.01_hallen_uppe_daglage' ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
+          .bubble-icon { color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_uppe']?.scene === 'scene.01_hallen_uppe_daglage' ? '#E8A33D' : ''} !important; }
       - type: custom:bubble-card
         card_type: button
         button_type: name
@@ -1998,6 +2044,10 @@ views:
           tap_action: *id039
         grid_options:
           columns: 6
+        styles: |
+          .bubble-container { background: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_uppe']?.scene === 'scene.01_hallen_uppe_kvallslage_default' ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
+          .bubble-icon-container { background-color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_uppe']?.scene === 'scene.01_hallen_uppe_kvallslage_default' ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
+          .bubble-icon { color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_uppe']?.scene === 'scene.01_hallen_uppe_kvallslage_default' ? '#E8A33D' : ''} !important; }
       - type: custom:bubble-card
         card_type: button
         button_type: name
@@ -2012,6 +2062,10 @@ views:
           tap_action: *id040
         grid_options:
           columns: 6
+        styles: |
+          .bubble-container { background: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_uppe']?.scene === 'scene.02_hallen_uppe_mysigare_ljus' ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
+          .bubble-icon-container { background-color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_uppe']?.scene === 'scene.02_hallen_uppe_mysigare_ljus' ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
+          .bubble-icon { color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_uppe']?.scene === 'scene.02_hallen_uppe_mysigare_ljus' ? '#E8A33D' : ''} !important; }
       - type: custom:bubble-card
         card_type: button
         button_type: name
@@ -2026,6 +2080,10 @@ views:
           tap_action: *id041
         grid_options:
           columns: 6
+        styles: |
+          .bubble-container { background: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_uppe']?.scene === 'scene.01_hallen_uppe_nattlage_default' ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
+          .bubble-icon-container { background-color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_uppe']?.scene === 'scene.01_hallen_uppe_nattlage_default' ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
+          .bubble-icon { color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_uppe']?.scene === 'scene.01_hallen_uppe_nattlage_default' ? '#E8A33D' : ''} !important; }
       - type: custom:bubble-card
         card_type: separator
         name: Lampor
@@ -2102,10 +2160,13 @@ views:
         tap_action: *id042
       grid_options:
         columns: 6
-      state_content: '{% set n = [''light.lampa_datarummet_taklampa'', ''light.lampa_datarummet_formak'', ''light.lampa_datarummet_bakom_skarmarna'']
-        | select(''is_state'', ''on'') | list | count %}{{ (n ~ '' tänd'' ~ (''a'' if n > 1 else '''')) if n > 0
-        else ''Släckt'' }}{% set t = states(''sensor.datarummet_bluetooth_living_room_temperature'') %}{{ ('' ·
-        '' ~ (t | float | round(1) | string | replace(''.'', '','')) ~ ''°'') if is_number(t) else '''' }}'
+      state_content: '{% set a = ((state_attr(''sensor.aktiva_scener'', ''rooms'') or {}).get(''datarummet'') or
+        {}).get(''scene'') %}{% set names = {''scene.full_arbete'': ''Fullt arbete'', ''scene.lugn_kvall'': ''Lugn
+        kväll'', ''scene.off'': ''Släckt''} %}{% if a in names %}{{ names[a] }}{% else %}{% set n = [''light.lampa_datarummet_taklampa'',
+        ''light.lampa_datarummet_formak'', ''light.lampa_datarummet_bakom_skarmarna''] | select(''is_state'', ''on'')
+        | list | count %}{{ (n ~ '' tänd'' ~ (''a'' if n > 1 else '''')) if n > 0 else ''Släckt'' }}{% endif %}{%
+        set t = states(''sensor.datarummet_bluetooth_living_room_temperature'') %}{{ ('' · '' ~ (t | float | round(1)
+        | string | replace(''.'', '','')) ~ ''°'') if is_number(t) else '''' }}'
       styles: |
         .bubble-container { background: ${['light.lampa_datarummet_taklampa', 'light.lampa_datarummet_formak', 'light.lampa_datarummet_bakom_skarmarna'].some(e => hass.states[e]?.state === 'on') ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
         .bubble-icon-container { background-color: ${['light.lampa_datarummet_taklampa', 'light.lampa_datarummet_formak', 'light.lampa_datarummet_bakom_skarmarna'].some(e => hass.states[e]?.state === 'on') ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
@@ -2140,8 +2201,11 @@ views:
         tap_action: *id044
       grid_options:
         columns: 6
-      state_content: '{% set n = [''light.lampor_hallen_nere_tak''] | select(''is_state'', ''on'') | list | count
-        %}{{ (n ~ '' tänd'' ~ (''a'' if n > 1 else '''')) if n > 0 else ''Släckt'' }}{% set t = states(''sensor.hallen_nere_temperatur'')
+      state_content: '{% set a = ((state_attr(''sensor.aktiva_scener'', ''rooms'') or {}).get(''hallen_nere'') or
+        {}).get(''scene'') %}{% set names = {''scene.hallen_nere_daglage'': ''Dag'', ''scene.hallen_nere_kvallslage'':
+        ''Kväll'', ''scene.hallen_nere_nattlage'': ''Natt''} %}{% if a in names %}{{ names[a] }}{% else %}{% set
+        n = [''light.lampor_hallen_nere_tak''] | select(''is_state'', ''on'') | list | count %}{{ (n ~ '' tänd''
+        ~ (''a'' if n > 1 else '''')) if n > 0 else ''Släckt'' }}{% endif %}{% set t = states(''sensor.hallen_nere_temperatur'')
         %}{{ ('' · '' ~ (t | float | round(1) | string | replace(''.'', '','')) ~ ''°'') if is_number(t) else ''''
         }}'
       styles: |
@@ -2232,6 +2296,10 @@ views:
           tap_action: *id048
         grid_options:
           columns: 6
+        styles: |
+          .bubble-container { background: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['datarummet']?.scene === 'scene.full_arbete' ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
+          .bubble-icon-container { background-color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['datarummet']?.scene === 'scene.full_arbete' ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
+          .bubble-icon { color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['datarummet']?.scene === 'scene.full_arbete' ? '#E8A33D' : ''} !important; }
       - type: custom:bubble-card
         card_type: button
         button_type: name
@@ -2246,6 +2314,10 @@ views:
           tap_action: *id049
         grid_options:
           columns: 6
+        styles: |
+          .bubble-container { background: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['datarummet']?.scene === 'scene.lugn_kvall' ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
+          .bubble-icon-container { background-color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['datarummet']?.scene === 'scene.lugn_kvall' ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
+          .bubble-icon { color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['datarummet']?.scene === 'scene.lugn_kvall' ? '#E8A33D' : ''} !important; }
       - type: custom:bubble-card
         card_type: button
         button_type: name
@@ -2260,6 +2332,10 @@ views:
           tap_action: *id050
         grid_options:
           columns: 6
+        styles: |
+          .bubble-container { background: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['datarummet']?.scene === 'scene.off' ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
+          .bubble-icon-container { background-color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['datarummet']?.scene === 'scene.off' ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
+          .bubble-icon { color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['datarummet']?.scene === 'scene.off' ? '#E8A33D' : ''} !important; }
       - type: custom:bubble-card
         card_type: separator
         name: Lampor
@@ -2420,6 +2496,10 @@ views:
           tap_action: *id052
         grid_options:
           columns: 6
+        styles: |
+          .bubble-container { background: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_nere']?.scene === 'scene.hallen_nere_daglage' ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
+          .bubble-icon-container { background-color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_nere']?.scene === 'scene.hallen_nere_daglage' ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
+          .bubble-icon { color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_nere']?.scene === 'scene.hallen_nere_daglage' ? '#E8A33D' : ''} !important; }
       - type: custom:bubble-card
         card_type: button
         button_type: name
@@ -2434,6 +2514,10 @@ views:
           tap_action: *id053
         grid_options:
           columns: 6
+        styles: |
+          .bubble-container { background: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_nere']?.scene === 'scene.hallen_nere_kvallslage' ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
+          .bubble-icon-container { background-color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_nere']?.scene === 'scene.hallen_nere_kvallslage' ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
+          .bubble-icon { color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_nere']?.scene === 'scene.hallen_nere_kvallslage' ? '#E8A33D' : ''} !important; }
       - type: custom:bubble-card
         card_type: button
         button_type: name
@@ -2448,6 +2532,10 @@ views:
           tap_action: *id054
         grid_options:
           columns: 6
+        styles: |
+          .bubble-container { background: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_nere']?.scene === 'scene.hallen_nere_nattlage' ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
+          .bubble-icon-container { background-color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_nere']?.scene === 'scene.hallen_nere_nattlage' ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
+          .bubble-icon { color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_nere']?.scene === 'scene.hallen_nere_nattlage' ? '#E8A33D' : ''} !important; }
       - type: custom:bubble-card
         card_type: separator
         name: Lampor
@@ -2856,9 +2944,11 @@ views:
         tap_action: *id055
       grid_options:
         columns: 6
-      state_content: '{% set n = [''light.lampor_utomhus_fasadbelysning'', ''light.lampor_balkongen_overhang'',
-        ''light.lampor_altanen_overhang''] | select(''is_state'', ''on'') | list | count %}{{ (n ~ '' tänd'' ~ (''a''
-        if n > 1 else '''')) if n > 0 else ''Släckt'' }}'
+      state_content: '{% set a = ((state_attr(''sensor.aktiva_scener'', ''rooms'') or {}).get(''ute'') or {}).get(''scene'')
+        %}{% set names = {''scene.kvallsbelysning_ute'': ''Kvällsbelysning ute''} %}{% if a in names %}{{ names[a]
+        }}{% else %}{% set n = [''light.lampor_utomhus_fasadbelysning'', ''light.lampor_balkongen_overhang'', ''light.lampor_altanen_overhang'']
+        | select(''is_state'', ''on'') | list | count %}{{ (n ~ '' tänd'' ~ (''a'' if n > 1 else '''')) if n > 0
+        else ''Släckt'' }}{% endif %}'
       styles: |
         .bubble-container { background: ${['light.lampor_utomhus_fasadbelysning', 'light.lampor_balkongen_overhang', 'light.lampor_altanen_overhang'].some(e => hass.states[e]?.state === 'on') ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
         .bubble-icon-container { background-color: ${['light.lampor_utomhus_fasadbelysning', 'light.lampor_balkongen_overhang', 'light.lampor_altanen_overhang'].some(e => hass.states[e]?.state === 'on') ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
@@ -2889,6 +2979,10 @@ views:
           tap_action: *id056
         grid_options:
           columns: 6
+        styles: |
+          .bubble-container { background: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['ute']?.scene === 'scene.kvallsbelysning_ute' ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
+          .bubble-icon-container { background-color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['ute']?.scene === 'scene.kvallsbelysning_ute' ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
+          .bubble-icon { color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['ute']?.scene === 'scene.kvallsbelysning_ute' ? '#E8A33D' : ''} !important; }
       - type: custom:bubble-card
         card_type: separator
         name: Lampor
@@ -3311,6 +3405,10 @@ views:
         tap_action: *id057
       grid_options:
         columns: 6
+      styles: |
+        .bubble-container { background: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['vardagsrummet']?.scene === 'scene.tv_lage' ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
+        .bubble-icon-container { background-color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['vardagsrummet']?.scene === 'scene.tv_lage' ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
+        .bubble-icon { color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['vardagsrummet']?.scene === 'scene.tv_lage' ? '#E8A33D' : ''} !important; }
     - type: custom:bubble-card
       card_type: separator
       name: Sovrummet
@@ -3329,6 +3427,10 @@ views:
         tap_action: *id058
       grid_options:
         columns: 6
+      styles: |
+        .bubble-container { background: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['sovrummet']?.scene === 'scene.sovrummet_godmorgon_2' ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
+        .bubble-icon-container { background-color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['sovrummet']?.scene === 'scene.sovrummet_godmorgon_2' ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
+        .bubble-icon { color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['sovrummet']?.scene === 'scene.sovrummet_godmorgon_2' ? '#E8A33D' : ''} !important; }
     - type: custom:bubble-card
       card_type: button
       button_type: name
@@ -3343,6 +3445,10 @@ views:
         tap_action: *id059
       grid_options:
         columns: 6
+      styles: |
+        .bubble-container { background: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['sovrummet']?.scene === 'scene.sovrummet_daglage' ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
+        .bubble-icon-container { background-color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['sovrummet']?.scene === 'scene.sovrummet_daglage' ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
+        .bubble-icon { color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['sovrummet']?.scene === 'scene.sovrummet_daglage' ? '#E8A33D' : ''} !important; }
     - type: custom:bubble-card
       card_type: button
       button_type: name
@@ -3357,6 +3463,10 @@ views:
         tap_action: *id060
       grid_options:
         columns: 6
+      styles: |
+        .bubble-container { background: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['sovrummet']?.scene === 'scene.kvallsmys' ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
+        .bubble-icon-container { background-color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['sovrummet']?.scene === 'scene.kvallsmys' ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
+        .bubble-icon { color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['sovrummet']?.scene === 'scene.kvallsmys' ? '#E8A33D' : ''} !important; }
     - type: custom:bubble-card
       card_type: button
       button_type: name
@@ -3371,6 +3481,10 @@ views:
         tap_action: *id061
       grid_options:
         columns: 6
+      styles: |
+        .bubble-container { background: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['sovrummet']?.scene === 'scene.sovrummet_kvallsmys' ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
+        .bubble-icon-container { background-color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['sovrummet']?.scene === 'scene.sovrummet_kvallsmys' ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
+        .bubble-icon { color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['sovrummet']?.scene === 'scene.sovrummet_kvallsmys' ? '#E8A33D' : ''} !important; }
     - type: custom:bubble-card
       card_type: button
       button_type: name
@@ -3385,6 +3499,10 @@ views:
         tap_action: *id062
       grid_options:
         columns: 6
+      styles: |
+        .bubble-container { background: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['sovrummet']?.scene === 'scene.sovrummet_kvallslage_tomt' ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
+        .bubble-icon-container { background-color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['sovrummet']?.scene === 'scene.sovrummet_kvallslage_tomt' ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
+        .bubble-icon { color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['sovrummet']?.scene === 'scene.sovrummet_kvallslage_tomt' ? '#E8A33D' : ''} !important; }
     - type: custom:bubble-card
       card_type: button
       button_type: name
@@ -3399,6 +3517,10 @@ views:
         tap_action: *id063
       grid_options:
         columns: 6
+      styles: |
+        .bubble-container { background: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['sovrummet']?.scene === 'scene.sovrummet_godnatt' ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
+        .bubble-icon-container { background-color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['sovrummet']?.scene === 'scene.sovrummet_godnatt' ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
+        .bubble-icon { color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['sovrummet']?.scene === 'scene.sovrummet_godnatt' ? '#E8A33D' : ''} !important; }
     - type: custom:bubble-card
       card_type: separator
       name: Hallen uppe
@@ -3417,6 +3539,10 @@ views:
         tap_action: *id064
       grid_options:
         columns: 6
+      styles: |
+        .bubble-container { background: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_uppe']?.scene === 'scene.01_hallen_uppe_morgon' ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
+        .bubble-icon-container { background-color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_uppe']?.scene === 'scene.01_hallen_uppe_morgon' ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
+        .bubble-icon { color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_uppe']?.scene === 'scene.01_hallen_uppe_morgon' ? '#E8A33D' : ''} !important; }
     - type: custom:bubble-card
       card_type: button
       button_type: name
@@ -3431,6 +3557,10 @@ views:
         tap_action: *id065
       grid_options:
         columns: 6
+      styles: |
+        .bubble-container { background: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_uppe']?.scene === 'scene.01_hallen_uppe_daglage' ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
+        .bubble-icon-container { background-color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_uppe']?.scene === 'scene.01_hallen_uppe_daglage' ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
+        .bubble-icon { color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_uppe']?.scene === 'scene.01_hallen_uppe_daglage' ? '#E8A33D' : ''} !important; }
     - type: custom:bubble-card
       card_type: button
       button_type: name
@@ -3445,6 +3575,10 @@ views:
         tap_action: *id066
       grid_options:
         columns: 6
+      styles: |
+        .bubble-container { background: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_uppe']?.scene === 'scene.01_hallen_uppe_kvallslage_default' ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
+        .bubble-icon-container { background-color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_uppe']?.scene === 'scene.01_hallen_uppe_kvallslage_default' ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
+        .bubble-icon { color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_uppe']?.scene === 'scene.01_hallen_uppe_kvallslage_default' ? '#E8A33D' : ''} !important; }
     - type: custom:bubble-card
       card_type: button
       button_type: name
@@ -3459,6 +3593,10 @@ views:
         tap_action: *id067
       grid_options:
         columns: 6
+      styles: |
+        .bubble-container { background: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_uppe']?.scene === 'scene.02_hallen_uppe_mysigare_ljus' ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
+        .bubble-icon-container { background-color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_uppe']?.scene === 'scene.02_hallen_uppe_mysigare_ljus' ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
+        .bubble-icon { color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_uppe']?.scene === 'scene.02_hallen_uppe_mysigare_ljus' ? '#E8A33D' : ''} !important; }
     - type: custom:bubble-card
       card_type: button
       button_type: name
@@ -3473,6 +3611,10 @@ views:
         tap_action: *id068
       grid_options:
         columns: 6
+      styles: |
+        .bubble-container { background: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_uppe']?.scene === 'scene.01_hallen_uppe_nattlage_default' ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
+        .bubble-icon-container { background-color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_uppe']?.scene === 'scene.01_hallen_uppe_nattlage_default' ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
+        .bubble-icon { color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_uppe']?.scene === 'scene.01_hallen_uppe_nattlage_default' ? '#E8A33D' : ''} !important; }
   - type: grid
     cards:
     - type: heading
@@ -3496,6 +3638,10 @@ views:
         tap_action: *id069
       grid_options:
         columns: 6
+      styles: |
+        .bubble-container { background: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['datarummet']?.scene === 'scene.full_arbete' ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
+        .bubble-icon-container { background-color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['datarummet']?.scene === 'scene.full_arbete' ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
+        .bubble-icon { color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['datarummet']?.scene === 'scene.full_arbete' ? '#E8A33D' : ''} !important; }
     - type: custom:bubble-card
       card_type: button
       button_type: name
@@ -3510,6 +3656,10 @@ views:
         tap_action: *id070
       grid_options:
         columns: 6
+      styles: |
+        .bubble-container { background: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['datarummet']?.scene === 'scene.lugn_kvall' ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
+        .bubble-icon-container { background-color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['datarummet']?.scene === 'scene.lugn_kvall' ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
+        .bubble-icon { color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['datarummet']?.scene === 'scene.lugn_kvall' ? '#E8A33D' : ''} !important; }
     - type: custom:bubble-card
       card_type: button
       button_type: name
@@ -3524,6 +3674,10 @@ views:
         tap_action: *id071
       grid_options:
         columns: 6
+      styles: |
+        .bubble-container { background: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['datarummet']?.scene === 'scene.off' ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
+        .bubble-icon-container { background-color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['datarummet']?.scene === 'scene.off' ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
+        .bubble-icon { color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['datarummet']?.scene === 'scene.off' ? '#E8A33D' : ''} !important; }
     - type: custom:bubble-card
       card_type: separator
       name: Hallen nere
@@ -3542,6 +3696,10 @@ views:
         tap_action: *id072
       grid_options:
         columns: 6
+      styles: |
+        .bubble-container { background: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_nere']?.scene === 'scene.hallen_nere_daglage' ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
+        .bubble-icon-container { background-color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_nere']?.scene === 'scene.hallen_nere_daglage' ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
+        .bubble-icon { color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_nere']?.scene === 'scene.hallen_nere_daglage' ? '#E8A33D' : ''} !important; }
     - type: custom:bubble-card
       card_type: button
       button_type: name
@@ -3556,6 +3714,10 @@ views:
         tap_action: *id073
       grid_options:
         columns: 6
+      styles: |
+        .bubble-container { background: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_nere']?.scene === 'scene.hallen_nere_kvallslage' ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
+        .bubble-icon-container { background-color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_nere']?.scene === 'scene.hallen_nere_kvallslage' ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
+        .bubble-icon { color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_nere']?.scene === 'scene.hallen_nere_kvallslage' ? '#E8A33D' : ''} !important; }
     - type: custom:bubble-card
       card_type: button
       button_type: name
@@ -3570,6 +3732,10 @@ views:
         tap_action: *id074
       grid_options:
         columns: 6
+      styles: |
+        .bubble-container { background: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_nere']?.scene === 'scene.hallen_nere_nattlage' ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
+        .bubble-icon-container { background-color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_nere']?.scene === 'scene.hallen_nere_nattlage' ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
+        .bubble-icon { color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['hallen_nere']?.scene === 'scene.hallen_nere_nattlage' ? '#E8A33D' : ''} !important; }
   - type: grid
     cards:
     - type: heading
@@ -3593,3 +3759,7 @@ views:
         tap_action: *id075
       grid_options:
         columns: 6
+      styles: |
+        .bubble-container { background: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['ute']?.scene === 'scene.kvallsbelysning_ute' ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
+        .bubble-icon-container { background-color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['ute']?.scene === 'scene.kvallsbelysning_ute' ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
+        .bubble-icon { color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['ute']?.scene === 'scene.kvallsbelysning_ute' ? '#E8A33D' : ''} !important; }

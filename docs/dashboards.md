@@ -61,11 +61,14 @@ It sits next to the older dashboards, which are left untouched.
 - **One tile per room**, grouped by floor (Markplan, Suteräng, Ute). The tile shows "Släckt" or
   "2 tända", plus the room temperature where there is a sensor ("Släckt · 20,0°"; Sovrummet,
   Hallen nere, Tvättstugan, and Datarummet when its sensor is online). While any of its lamps is
-  on, the tile gets an amber glow and its icon turns amber. Tap it to open the room.
+  on, the tile gets an amber glow and its icon turns amber. While one of the room's scenes is
+  active ([Active scene sensor](#active-scene-sensor)), its name replaces the lamp count
+  ("Säxxy tajm · 20,0°"). Tap it to open the room.
 - **Room pop-up** (a Bubble Card pop-up, a sheet from the bottom on the phone, a dialog on the
   computer):
   - **Släck** in the header turns off all the room's lamps.
-  - **Scener**: one button per scene in the room.
+  - **Scener**: one button per scene in the room. The active scene's button glows amber like a
+    lit room tile; the glow goes when the scene is changed by hand or the room goes dark.
   - **Lampor**: one slider per lamp. Tap to toggle; hold or drag sideways to dim. Only the header
     closes the sheet with a swipe, so dragging a slider doesn't close it.
   - **Appliances**, below the lamps, in the rooms that have them:
@@ -144,7 +147,8 @@ Every lamp as a slider, by floor and room, two per row. Handy on the computer.
 
 ### Scener
 
-Every room scene plus the house-wide buttons, by floor and room.
+Every room scene plus the house-wide buttons, by floor and room. Active room scenes glow amber,
+as in the room pop-ups.
 
 ## What is on the dashboard
 

@@ -280,10 +280,30 @@ def scene_action(entity):
             "target": {"entity_id": entity}}
 
 
+def scene_button(room, scene):
+    """Scene button; highlighted like a lit room while ACTIVE_SCENES says it's the room's scene."""
+    active = (f"hass.states['{ACTIVE_SCENES}']?.attributes?.rooms?.['{room_key(room)}']?.scene "
+              f"=== '{scene['entity']}'")
+    styles = (
+        f".bubble-container {{ background: ${{{active} ? '{ACCENT_TILE}' : ''}} !important; }}\n"
+        f".bubble-icon-container {{ background-color: ${{{active} ? '{ACCENT_BG}' : ''}} !important; }}\n"
+        f".bubble-icon {{ color: ${{{active} ? '{ACCENT}' : ''}} !important; }}\n"
+    )
+    return name_button(scene["name"], scene["icon"], scene_action(scene["entity"]), columns=6,
+                       extra={"styles": styles})
+
+
 def room_button(room):
     ents = [l["entity"] for l in room["lights"]]
     count = (f"{{% set n = {jinja_list(ents)} | select('is_state', 'on') | list | count %}}"
              "{{ (n ~ ' tänd' ~ ('a' if n > 1 else '')) if n > 0 else 'Släckt' }}")
+    if room["scenes"]:
+        # The active scene's name replaces the lamp count
+        names = "{" + ", ".join(f"'{x['entity']}': '{x['name']}'" for x in room["scenes"]) + "}"
+        count = (f"{{% set a = ((state_attr('{ACTIVE_SCENES}', 'rooms') or {{}})"
+                 f".get('{room_key(room)}') or {{}}).get('scene') %}}"
+                 f"{{% set names = {names} %}}"
+                 f"{{% if a in names %}}{{{{ names[a] }}}}{{% else %}}{count}{{% endif %}}")
     if room.get("temp"):
         # ' · 20,4°' only while the sensor has a value
         count += (f"{{% set t = states('{room['temp']}') %}}"
@@ -384,8 +404,7 @@ def room_popup(room):
     cards = []
     if room["scenes"]:
         cards.append(separator("Scener", "mdi:palette-outline"))
-        cards += [name_button(s["name"], s["icon"], scene_action(s["entity"]), columns=6)
-                  for s in room["scenes"]]
+        cards += [scene_button(room, s) for s in room["scenes"]]
     cards.append(separator("Lampor", "mdi:lightbulb-group-outline"))
     cards += [slider(l) for l in room["lights"]]
     if room.get("extras"):
@@ -943,8 +962,7 @@ def scenes_view():
         cards = [{"type": "heading", "heading": floor, "icon": ficon}]
         for r in rooms_with:
             cards.append(separator(r["name"], r["icon"]))
-            cards += [name_button(s["name"], s["icon"], scene_action(s["entity"]), columns=6)
-                      for s in r["scenes"]]
+            cards += [scene_button(r, s) for s in r["scenes"]]
         sections.append({"type": "grid", "cards": cards})
     return {"title": "Scener", "path": "scener", "icon": "mdi:palette-outline", "type": "sections",
             "max_columns": 3, "theme": THEME, "sections": sections}
