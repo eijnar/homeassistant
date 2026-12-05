@@ -5,7 +5,7 @@ Current version: **v0.5.0**
 
 Keeps a room lit while it's dark, the house is occupied and Nattläge is off. Used for
 *Hallen uppe*: the main entrance and the critical path to every room, with no motion sensor.
-Evening scene from sunset or arrival, off in Nattläge (only Nattlampor stay on), Morgon scene when
+Evening scene from sunset or arrival, off in Nattläge (only the Nattbelysning lights stay on), Morgon scene when
 people get up in the dark, off at sunrise.
 
 "Occupied" comes from one sensor, `binary_sensor.huset_ar_besatt`, which covers everyone with
@@ -73,9 +73,10 @@ If no scene matches, a warning is logged (logger `blueprints.hallway_welcome_lig
 
 - `light.hallen_uppe_taklampor` is **not** in `scene.kvallsbelysning_inne`: this blueprint is the
   only automation turning the hallway on.
-- `light.hallen_uppe_taklampor` has **no** Kvällslampor or Nattlampor label: this blueprint turns
-  it off at sunrise, and the house's all-off (`script.lampor`) turns it off in Nattläge and when
-  the house is left.
+- `light.hallen_uppe_taklampor` is in **no** scene labelled Kvällsbelysning or Nattbelysning
+  (see [scene labels](../presence-and-modes.md#scene-labels)): this blueprint turns it off at
+  sunrise, and the house's all-off (`script.lampor`) turns it off in Nattläge and when the house
+  is left.
 - Each mode needs a working scene in the area: `scene.01_hallen_uppe_daglage` (Dag),
   `scene.01_hallen_uppe_morgon` (Morgon), `scene.01_hallen_uppe_kvallslage_default` /
   `scene.02_hallen_uppe_mysigare_ljus` (Kväll), `scene.01_hallen_uppe_nattlage_default` (Natt,
@@ -94,10 +95,9 @@ If no scene matches, a warning is logged (logger `blueprints.hallway_welcome_lig
 - **Hallen uppe's six bulbs are Matter over Thread.** HA's Matter integration has no group
   support, so `light.hallen_uppe_taklampor` (an HA group) still sends one command per bulb. That
   traffic goes over Thread, a separate radio network, and doesn't load Zigbee.
-- **Zigbee2MQTT groups** don't list their members in HA, so the sunrise turn-off can't tell that
-  a Z2M group light and its bulbs in the same area are the same lamp, and sends to both. Keep
-  either the group or its bulbs in the area, not both. Hallen uppe uses HA groups, whose members
-  are detected.
+- **Zigbee2MQTT groups** list their members in `group_entities`, which v0.5.0 doesn't read (it
+  only reads HA groups' `entity_id`). In an area with a Z2M group *and* its bulbs, the sunrise
+  turn-off sends to both. Hallen uppe uses HA groups, so it isn't affected.
 - The `default_mode` and `scenes_by_mode` templates are duplicated from `hue_remote_v2.yaml`;
   change both blueprints together.
 
@@ -111,9 +111,9 @@ YAML*) and save. The *House occupied sensor* defaults to `binary_sensor.huset_ar
 From **v0.2.0** or **v0.3.0**: nothing to change. (v0.3.0's *Delay before the Natt scene* input
 is gone; if you set it, remove the `night_delay` line.)
 
-From **v0.4.0**: nothing to change; the sunrise inputs default to on, 00:00:00 and 900 s. Then
-remove the **Kvällslampor** label from `light.hallen_uppe_taklampor`, so the room isn't also
-turned off by *Turn off lights at sunrise* (two commands per bulb at the same moment).
+From **v0.4.0**: nothing to change; the sunrise inputs default to on, 00:00:00 and 900 s. Keep
+`light.hallen_uppe_taklampor` out of the Kvällsbelysning and Nattbelysning scenes, so the room
+isn't also turned off by *Turn off lights at sunrise*.
 
 ## Changelog
 
