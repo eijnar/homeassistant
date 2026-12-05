@@ -142,6 +142,7 @@ edit the scene in the scene editor and test it there. Automations only pick whic
 | Hallway (Hallen uppe) | [Hallway welcome lights](blueprints/hallway_welcome_lights.md) | the hallway's labelled scenes (Dag, Morgon, Kväll, Natt), the same ones its Hue remote uses |
 | Rooms with a Hue remote | [Hue Remote V2](blueprints/hue_remote_v2.md) | the room's labelled scenes |
 | Bedroom (Sovrummet) | [*Sovrummet - Kvällsmys vid närvaro*](#bedroom-presence), on presence in Kväll and at Natt | `scene.kvallsmys`, `scene.sovrummet_godnatt` |
+| Bedroom ceiling (Sovrummet) | [*Sovrummet - Takknapp vid dörren*](#bedroom-ceiling-button), the button by the door | `scene.sovrummet_taklampa` (80 %), `scene.sovrummet_taklampa_natt` (30 %) |
 
 Exception: [Room lights](blueprints/room_lights.md) in utility rooms set brightness from the
 global helpers, because a scene per room and mode would be overkill for one ceiling light.
@@ -185,6 +186,32 @@ only while `huset_ar_besatt` is on and Tyst läge is off:
   level as `scene.kvallsbelysning_inne` (keep the two equal). A window lamp switched off by hand
   stays off.
 - Stores 20 traces.
+
+### Bedroom ceiling button
+
+The IKEA RODRET by the door (*knapp-sovrummet-dörren*, Zigbee2MQTT) controls the ceiling
+(`light.lampor_sovrummet_tak`, a Z2M group of three TRÅDFRI GU10) through HA. It used to be
+bound directly to the bulbs, but then they came on at their last level: the IKEA bulbs have no
+*On level* setting (only *Current level startup*, which applies after a power cut), so a direct
+bind can't give a level per Hemläge.
+
+Automation *Sovrummet - Takknapp vid dörren* (`automation.sovrummet_takknapp_vid_dorren`),
+`mode: restart`, MQTT triggers on `zigbee2mqtt/knapp-sovrummet-dörren/action`:
+
+| Press | Does |
+|---|---|
+| On | Natt: `scene.sovrummet_taklampa_natt` (30 %); Morgon, Dag, Kväll: `scene.sovrummet_taklampa` (80 %). Both 2202 K |
+| Off | ceiling off (no fade) |
+| Hold up / down | ±10 % every 0.3 s, at most 10 steps; letting go (`brightness_stop`) restarts the automation, which ends the loop |
+
+- **Setup in Zigbee2MQTT:** the remote's *Bind* tab must not list the ceiling group or bulbs, and
+  must list the Coordinator, otherwise the presses never reach HA. A battery remote picks up a
+  bind change only when it wakes, so press it once after changing the bind.
+- **No fades when turning the ceiling off:** Z2M fades out by dimming to the bottom and then
+  switching off, so the bulbs remember a level of 1/255. That used to make the bound button turn
+  the ceiling on almost dark.
+- The presence automation still turns the ceiling off when the room is empty; this is the only
+  automation that turns it on.
 
 ### Scene labels
 
