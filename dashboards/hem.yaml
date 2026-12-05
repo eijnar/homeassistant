@@ -15,25 +15,21 @@ views:
     - type: custom:mushroom-chips-card
       chips:
       - type: template
+        entity: sensor.sensor_outdoor_temp_temperature_2
+        icon: mdi:thermometer
+        icon_color: '{% set t = states(entity) | float(none) %}{{ ''disabled'' if t is none else ''blue'' if t <
+          0 else ''amber'' if t < 20 else ''red'' }}'
+        content: '{% set t = states(entity) %}{{ (t | float | round(1) | string | replace(''.'', '','')) ~ '' °C''
+          if is_number(t) else ''–'' }}'
+        tap_action:
+          action: more-info
+        hold_action:
+          action: none
+      - type: template
+        entity: sensor.tanda_lampor
         icon: mdi:lightbulb-group
-        icon_color: '{% set n = [''light.koket_fonsterlampor'', ''light.lampa_koket_koks_bordet'', ''light.lampa_vardagsrummet_taket'',
-          ''light.lampor_sovrummet_tak'', ''light.sovrummet_sanglampa'', ''light.sovrummet_fonsterlampa'', ''light.hallen_uppe_taklampor'',
-          ''light.lampor_trappen_vaggbelysning'', ''light.lampa_datarummet_taklampa'', ''light.lampa_datarummet_formak'',
-          ''light.lampa_datarummet_bakom_skarmarna'', ''light.lampor_gillestuga_tak'', ''light.lampor_gillestuga_tak_farg'',
-          ''light.lampor_hallen_nere_tak'', ''light.lampa_relaxen_taklampa'', ''light.lampa_garderoben_taklampa'',
-          ''light.lampa_tvattstugan_taklampa'', ''light.lampa_toeletten_nere_taklampa'', ''light.lampa_pannrummet_taket'',
-          ''light.lampa_fermenteringsrummet_taklampa'', ''light.lampa_serverrummet_taklampa_rack'', ''light.lampor_utomhus_fasadbelysning'',
-          ''light.lampor_balkongen_overhang'', ''light.lampor_altanen_overhang''] | select(''is_state'', ''on'')
-          | list | count %}{{ ''amber'' if n > 0 else ''disabled'' }}'
-        content: '{% set n = [''light.koket_fonsterlampor'', ''light.lampa_koket_koks_bordet'', ''light.lampa_vardagsrummet_taket'',
-          ''light.lampor_sovrummet_tak'', ''light.sovrummet_sanglampa'', ''light.sovrummet_fonsterlampa'', ''light.hallen_uppe_taklampor'',
-          ''light.lampor_trappen_vaggbelysning'', ''light.lampa_datarummet_taklampa'', ''light.lampa_datarummet_formak'',
-          ''light.lampa_datarummet_bakom_skarmarna'', ''light.lampor_gillestuga_tak'', ''light.lampor_gillestuga_tak_farg'',
-          ''light.lampor_hallen_nere_tak'', ''light.lampa_relaxen_taklampa'', ''light.lampa_garderoben_taklampa'',
-          ''light.lampa_tvattstugan_taklampa'', ''light.lampa_toeletten_nere_taklampa'', ''light.lampa_pannrummet_taket'',
-          ''light.lampa_fermenteringsrummet_taklampa'', ''light.lampa_serverrummet_taklampa_rack'', ''light.lampor_utomhus_fasadbelysning'',
-          ''light.lampor_balkongen_overhang'', ''light.lampor_altanen_overhang''] | select(''is_state'', ''on'')
-          | list | count %}{{ n }} {{ ''lampa'' if n == 1 else ''lampor'' }} tända'
+        icon_color: '{% set n = states(entity) | int(0) %}{{ ''amber'' if n > 0 else ''disabled'' }}'
+        content: '{% set n = states(entity) | int(0) %}{{ n }} {{ ''lampa'' if n == 1 else ''lampor'' }} tända'
         tap_action:
           action: navigate
           navigation_path: '#tanda'
@@ -79,6 +75,9 @@ views:
         tap_action: *id001
       grid_options:
         columns: 4
+      show_name: false
+      styles: |
+        .bubble-wrapper { justify-content: center !important; }
     - type: custom:bubble-card
       card_type: button
       button_type: name
@@ -95,6 +94,9 @@ views:
         tap_action: *id002
       grid_options:
         columns: 4
+      show_name: false
+      styles: |
+        .bubble-wrapper { justify-content: center !important; }
     - type: custom:bubble-card
       card_type: button
       button_type: name
@@ -111,6 +113,9 @@ views:
         tap_action: *id003
       grid_options:
         columns: 4
+      show_name: false
+      styles: |
+        .bubble-wrapper { justify-content: center !important; }
     - type: custom:bubble-card
       card_type: pop-up
       hash: '#tanda'
@@ -459,16 +464,9 @@ views:
         content: Inga lampor är tända.
         text_only: true
         visibility:
-        - condition: template
-          value_template: '{{ [''light.koket_fonsterlampor'', ''light.lampa_koket_koks_bordet'', ''light.lampa_vardagsrummet_taket'',
-            ''light.lampor_sovrummet_tak'', ''light.sovrummet_sanglampa'', ''light.sovrummet_fonsterlampa'', ''light.hallen_uppe_taklampor'',
-            ''light.lampor_trappen_vaggbelysning'', ''light.lampa_datarummet_taklampa'', ''light.lampa_datarummet_formak'',
-            ''light.lampa_datarummet_bakom_skarmarna'', ''light.lampor_gillestuga_tak'', ''light.lampor_gillestuga_tak_farg'',
-            ''light.lampor_hallen_nere_tak'', ''light.lampa_relaxen_taklampa'', ''light.lampa_garderoben_taklampa'',
-            ''light.lampa_tvattstugan_taklampa'', ''light.lampa_toeletten_nere_taklampa'', ''light.lampa_pannrummet_taket'',
-            ''light.lampa_fermenteringsrummet_taklampa'', ''light.lampa_serverrummet_taklampa_rack'', ''light.lampor_utomhus_fasadbelysning'',
-            ''light.lampor_balkongen_overhang'', ''light.lampor_altanen_overhang''] | select(''is_state'', ''on'')
-            | list | count == 0 }}'
+        - condition: numeric_state
+          entity: sensor.tanda_lampor
+          below: 1
       sub_button:
         main:
         - name: Släck allt
@@ -496,6 +494,7 @@ views:
       state_content: '{% set n = [''light.koket_fonsterlampor'', ''light.lampa_koket_koks_bordet''] | select(''is_state'',
         ''on'') | list | count %}{{ (n ~ '' tänd'' ~ (''a'' if n > 1 else '''')) if n > 0 else ''Släckt'' }}'
       styles: |
+        .bubble-container { background: ${['light.koket_fonsterlampor', 'light.lampa_koket_koks_bordet'].some(e => hass.states[e]?.state === 'on') ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
         .bubble-icon-container { background-color: ${['light.koket_fonsterlampor', 'light.lampa_koket_koks_bordet'].some(e => hass.states[e]?.state === 'on') ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
         .bubble-icon { color: ${['light.koket_fonsterlampor', 'light.lampa_koket_koks_bordet'].some(e => hass.states[e]?.state === 'on') ? '#E8A33D' : ''} !important; }
     - type: custom:bubble-card
@@ -513,6 +512,7 @@ views:
       state_content: '{% set n = [''light.lampa_vardagsrummet_taket''] | select(''is_state'', ''on'') | list | count
         %}{{ (n ~ '' tänd'' ~ (''a'' if n > 1 else '''')) if n > 0 else ''Släckt'' }}'
       styles: |
+        .bubble-container { background: ${['light.lampa_vardagsrummet_taket'].some(e => hass.states[e]?.state === 'on') ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
         .bubble-icon-container { background-color: ${['light.lampa_vardagsrummet_taket'].some(e => hass.states[e]?.state === 'on') ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
         .bubble-icon { color: ${['light.lampa_vardagsrummet_taket'].some(e => hass.states[e]?.state === 'on') ? '#E8A33D' : ''} !important; }
     - type: custom:bubble-card
@@ -531,6 +531,7 @@ views:
         | select(''is_state'', ''on'') | list | count %}{{ (n ~ '' tänd'' ~ (''a'' if n > 1 else '''')) if n > 0
         else ''Släckt'' }}'
       styles: |
+        .bubble-container { background: ${['light.lampor_sovrummet_tak', 'light.sovrummet_sanglampa', 'light.sovrummet_fonsterlampa'].some(e => hass.states[e]?.state === 'on') ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
         .bubble-icon-container { background-color: ${['light.lampor_sovrummet_tak', 'light.sovrummet_sanglampa', 'light.sovrummet_fonsterlampa'].some(e => hass.states[e]?.state === 'on') ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
         .bubble-icon { color: ${['light.lampor_sovrummet_tak', 'light.sovrummet_sanglampa', 'light.sovrummet_fonsterlampa'].some(e => hass.states[e]?.state === 'on') ? '#E8A33D' : ''} !important; }
     - type: custom:bubble-card
@@ -548,6 +549,7 @@ views:
       state_content: '{% set n = [''light.hallen_uppe_taklampor''] | select(''is_state'', ''on'') | list | count
         %}{{ (n ~ '' tänd'' ~ (''a'' if n > 1 else '''')) if n > 0 else ''Släckt'' }}'
       styles: |
+        .bubble-container { background: ${['light.hallen_uppe_taklampor'].some(e => hass.states[e]?.state === 'on') ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
         .bubble-icon-container { background-color: ${['light.hallen_uppe_taklampor'].some(e => hass.states[e]?.state === 'on') ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
         .bubble-icon { color: ${['light.hallen_uppe_taklampor'].some(e => hass.states[e]?.state === 'on') ? '#E8A33D' : ''} !important; }
     - type: custom:bubble-card
@@ -565,6 +567,7 @@ views:
       state_content: '{% set n = [''light.lampor_trappen_vaggbelysning''] | select(''is_state'', ''on'') | list
         | count %}{{ (n ~ '' tänd'' ~ (''a'' if n > 1 else '''')) if n > 0 else ''Släckt'' }}'
       styles: |
+        .bubble-container { background: ${['light.lampor_trappen_vaggbelysning'].some(e => hass.states[e]?.state === 'on') ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
         .bubble-icon-container { background-color: ${['light.lampor_trappen_vaggbelysning'].some(e => hass.states[e]?.state === 'on') ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
         .bubble-icon { color: ${['light.lampor_trappen_vaggbelysning'].some(e => hass.states[e]?.state === 'on') ? '#E8A33D' : ''} !important; }
     - type: custom:bubble-card
@@ -967,6 +970,7 @@ views:
         | select(''is_state'', ''on'') | list | count %}{{ (n ~ '' tänd'' ~ (''a'' if n > 1 else '''')) if n > 0
         else ''Släckt'' }}'
       styles: |
+        .bubble-container { background: ${['light.lampa_datarummet_taklampa', 'light.lampa_datarummet_formak', 'light.lampa_datarummet_bakom_skarmarna'].some(e => hass.states[e]?.state === 'on') ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
         .bubble-icon-container { background-color: ${['light.lampa_datarummet_taklampa', 'light.lampa_datarummet_formak', 'light.lampa_datarummet_bakom_skarmarna'].some(e => hass.states[e]?.state === 'on') ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
         .bubble-icon { color: ${['light.lampa_datarummet_taklampa', 'light.lampa_datarummet_formak', 'light.lampa_datarummet_bakom_skarmarna'].some(e => hass.states[e]?.state === 'on') ? '#E8A33D' : ''} !important; }
     - type: custom:bubble-card
@@ -984,6 +988,7 @@ views:
       state_content: '{% set n = [''light.lampor_gillestuga_tak'', ''light.lampor_gillestuga_tak_farg''] | select(''is_state'',
         ''on'') | list | count %}{{ (n ~ '' tänd'' ~ (''a'' if n > 1 else '''')) if n > 0 else ''Släckt'' }}'
       styles: |
+        .bubble-container { background: ${['light.lampor_gillestuga_tak', 'light.lampor_gillestuga_tak_farg'].some(e => hass.states[e]?.state === 'on') ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
         .bubble-icon-container { background-color: ${['light.lampor_gillestuga_tak', 'light.lampor_gillestuga_tak_farg'].some(e => hass.states[e]?.state === 'on') ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
         .bubble-icon { color: ${['light.lampor_gillestuga_tak', 'light.lampor_gillestuga_tak_farg'].some(e => hass.states[e]?.state === 'on') ? '#E8A33D' : ''} !important; }
     - type: custom:bubble-card
@@ -1001,6 +1006,7 @@ views:
       state_content: '{% set n = [''light.lampor_hallen_nere_tak''] | select(''is_state'', ''on'') | list | count
         %}{{ (n ~ '' tänd'' ~ (''a'' if n > 1 else '''')) if n > 0 else ''Släckt'' }}'
       styles: |
+        .bubble-container { background: ${['light.lampor_hallen_nere_tak'].some(e => hass.states[e]?.state === 'on') ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
         .bubble-icon-container { background-color: ${['light.lampor_hallen_nere_tak'].some(e => hass.states[e]?.state === 'on') ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
         .bubble-icon { color: ${['light.lampor_hallen_nere_tak'].some(e => hass.states[e]?.state === 'on') ? '#E8A33D' : ''} !important; }
     - type: custom:bubble-card
@@ -1018,6 +1024,7 @@ views:
       state_content: '{% set n = [''light.lampa_relaxen_taklampa''] | select(''is_state'', ''on'') | list | count
         %}{{ (n ~ '' tänd'' ~ (''a'' if n > 1 else '''')) if n > 0 else ''Släckt'' }}'
       styles: |
+        .bubble-container { background: ${['light.lampa_relaxen_taklampa'].some(e => hass.states[e]?.state === 'on') ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
         .bubble-icon-container { background-color: ${['light.lampa_relaxen_taklampa'].some(e => hass.states[e]?.state === 'on') ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
         .bubble-icon { color: ${['light.lampa_relaxen_taklampa'].some(e => hass.states[e]?.state === 'on') ? '#E8A33D' : ''} !important; }
     - type: custom:bubble-card
@@ -1037,6 +1044,7 @@ views:
         | select(''is_state'', ''on'') | list | count %}{{ (n ~ '' tänd'' ~ (''a'' if n > 1 else '''')) if n > 0
         else ''Släckt'' }}'
       styles: |
+        .bubble-container { background: ${['light.lampa_garderoben_taklampa', 'light.lampa_tvattstugan_taklampa', 'light.lampa_toeletten_nere_taklampa', 'light.lampa_pannrummet_taket', 'light.lampa_fermenteringsrummet_taklampa', 'light.lampa_serverrummet_taklampa_rack'].some(e => hass.states[e]?.state === 'on') ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
         .bubble-icon-container { background-color: ${['light.lampa_garderoben_taklampa', 'light.lampa_tvattstugan_taklampa', 'light.lampa_toeletten_nere_taklampa', 'light.lampa_pannrummet_taket', 'light.lampa_fermenteringsrummet_taklampa', 'light.lampa_serverrummet_taklampa_rack'].some(e => hass.states[e]?.state === 'on') ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
         .bubble-icon { color: ${['light.lampa_garderoben_taklampa', 'light.lampa_tvattstugan_taklampa', 'light.lampa_toeletten_nere_taklampa', 'light.lampa_pannrummet_taket', 'light.lampa_fermenteringsrummet_taklampa', 'light.lampa_serverrummet_taklampa_rack'].some(e => hass.states[e]?.state === 'on') ? '#E8A33D' : ''} !important; }
     - type: custom:bubble-card
@@ -1406,6 +1414,7 @@ views:
         ''light.lampor_altanen_overhang''] | select(''is_state'', ''on'') | list | count %}{{ (n ~ '' tänd'' ~ (''a''
         if n > 1 else '''')) if n > 0 else ''Släckt'' }}'
       styles: |
+        .bubble-container { background: ${['light.lampor_utomhus_fasadbelysning', 'light.lampor_balkongen_overhang', 'light.lampor_altanen_overhang'].some(e => hass.states[e]?.state === 'on') ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
         .bubble-icon-container { background-color: ${['light.lampor_utomhus_fasadbelysning', 'light.lampor_balkongen_overhang', 'light.lampor_altanen_overhang'].some(e => hass.states[e]?.state === 'on') ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
         .bubble-icon { color: ${['light.lampor_utomhus_fasadbelysning', 'light.lampor_balkongen_overhang', 'light.lampor_altanen_overhang'].some(e => hass.states[e]?.state === 'on') ? '#E8A33D' : ''} !important; }
     - type: custom:bubble-card
