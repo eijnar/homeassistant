@@ -21,6 +21,10 @@ OUTDOOR_TEMP = "sensor.sensor_outdoor_temp_temperature_2"
 # Template sensor helper "Tända lampor" (created in the HA UI / by Claude): number of ALL_LAMPS
 # that are on. Its template is printed by `python3 dashboards/build_hem.py --sensor-template`.
 LIT_SENSOR = "sensor.tanda_lampor"
+# Trigger-based template sensor in configuration.yaml: which room scene is active. Attribute
+# `rooms` = {room_key: {scene, since}}. Printed by `build_hem.py --active-scene-template`.
+ACTIVE_SCENES = "sensor.aktiva_scener"
+SCENE_GRACE = 20        # seconds after a scene during which light updates are its own fade-in
 # Trigger-based template sensor in configuration.yaml (see docs/dashboards.md): state = today's
 # mean so far, attribute `days` = [{date, max, min, mean}] for the last 7 days, refreshed every 15 min.
 TEMP_DAYS_SENSOR = "sensor.utetemperatur_per_dygn"
@@ -276,10 +280,30 @@ def scene_action(entity):
             "target": {"entity_id": entity}}
 
 
+def scene_button(room, scene):
+    """Scene button; highlighted like a lit room while ACTIVE_SCENES says it's the room's scene."""
+    active = (f"hass.states['{ACTIVE_SCENES}']?.attributes?.rooms?.['{room_key(room)}']?.scene "
+              f"=== '{scene['entity']}'")
+    styles = (
+        f".bubble-container {{ background: ${{{active} ? '{ACCENT_TILE}' : ''}} !important; }}\n"
+        f".bubble-icon-container {{ background-color: ${{{active} ? '{ACCENT_BG}' : ''}} !important; }}\n"
+        f".bubble-icon {{ color: ${{{active} ? '{ACCENT}' : ''}} !important; }}\n"
+    )
+    return name_button(scene["name"], scene["icon"], scene_action(scene["entity"]), columns=6,
+                       extra={"styles": styles})
+
+
 def room_button(room):
     ents = [l["entity"] for l in room["lights"]]
     count = (f"{{% set n = {jinja_list(ents)} | select('is_state', 'on') | list | count %}}"
              "{{ (n ~ ' tänd' ~ ('a' if n > 1 else '')) if n > 0 else 'Släckt' }}")
+    if room["scenes"]:
+        # The active scene's name replaces the lamp count
+        names = "{" + ", ".join(f"'{x['entity']}': '{x['name']}'" for x in room["scenes"]) + "}"
+        count = (f"{{% set a = ((state_attr('{ACTIVE_SCENES}', 'rooms') or {{}})"
+                 f".get('{room_key(room)}') or {{}}).get('scene') %}}"
+                 f"{{% set names = {names} %}}"
+                 f"{{% if a in names %}}{{{{ names[a] }}}}{{% else %}}{count}{{% endif %}}")
     if room.get("temp"):
         # ' · 20,4°' only while the sensor has a value
         count += (f"{{% set t = states('{room['temp']}') %}}"
@@ -380,8 +404,7 @@ def room_popup(room):
     cards = []
     if room["scenes"]:
         cards.append(separator("Scener", "mdi:palette-outline"))
-        cards += [name_button(s["name"], s["icon"], scene_action(s["entity"]), columns=6)
-                  for s in room["scenes"]]
+        cards += [scene_button(room, s) for s in room["scenes"]]
     cards.append(separator("Lampor", "mdi:lightbulb-group-outline"))
     cards += [slider(l) for l in room["lights"]]
     if room.get("extras"):
@@ -648,6 +671,85 @@ def lit_sensor_template():
     return f"{{{{ {jinja_list(ALL_LAMPS)} | select('is_state', 'on') | list | count }}}}"
 
 
+def room_key(room):
+    return room["hash"].replace("-", "_")
+
+
+def active_scene_template():
+    """YAML for the trigger-based template sensor ACTIVE_SCENES (paste under `template:`).
+
+    A room's scene becomes active when it is activated (dashboard, remote, automation: the scene
+    entity's state is its last activation time). It is cleared when, more than SCENE_GRACE
+    seconds later, a room lamp turns on/off, changes brightness (> 8/255), colour temperature
+    (> 150 K) or colour (> 10° hue / 10 % saturation), or all room lamps are off. Tolerances
+    ignore the small late reports Hue and Matter bulbs send after a fade.
+    """
+    rooms = {room_key(r): {"scenes": [x["entity"] for x in r["scenes"]],
+                           "lights": [l["entity"] for l in r["lights"]]}
+             for _, _, rs in FLOORS for r in rs if r["scenes"]}
+    scenes = sorted({e for v in rooms.values() for e in v["scenes"]})
+    lights = sorted({e for v in rooms.values() for e in v["lights"]})
+    rooms_jinja = "{" + ", ".join(
+        f"'{k}': {{'scenes': {v['scenes']}, 'lights': {v['lights']}}}" for k, v in rooms.items()) + "}"
+    compute = (
+        f"{{%- set R = {rooms_jinja} -%}}\n"
+        "{%- set prev = (this.attributes.get('rooms') if this is defined and this.attributes is defined else none) or {} -%}\n"
+        "{%- set t = trigger.entity_id -%}\n"
+        "{%- set f = trigger.from_state -%}\n"
+        "{%- set s = trigger.to_state -%}\n"
+        "{%- set fs = f.state if f else 'unknown' -%}\n"
+        "{%- set ts = s.state if s else 'unknown' -%}\n"
+        "{%- set bad = ['unknown', 'unavailable'] -%}\n"
+        "{%- set ns = namespace(out={}, changed=false) -%}\n"
+        "{%- if trigger.id == 'light' and fs not in bad and ts not in bad -%}\n"
+        "  {%- if fs != ts -%}\n"
+        "    {%- set ns.changed = true -%}\n"
+        "  {%- elif ts == 'on' -%}\n"
+        "    {%- set fa = f.attributes -%}\n"
+        "    {%- set ta = s.attributes -%}\n"
+        "    {%- set fh = fa.get('hs_color') or [0, 0] -%}\n"
+        "    {%- set th = ta.get('hs_color') or [0, 0] -%}\n"
+        "    {%- set dh = ((th[0] - fh[0]) | abs) -%}\n"
+        "    {%- set ns.changed = ((ta.get('brightness') or 0) - (fa.get('brightness') or 0)) | abs > 8\n"
+        "         or ((ta.get('color_temp_kelvin') or 0) - (fa.get('color_temp_kelvin') or 0)) | abs > 150\n"
+        "         or [dh, 360 - dh] | min > 10 or ((th[1] - fh[1]) | abs) > 10 -%}\n"
+        "  {%- endif -%}\n"
+        "{%- endif -%}\n"
+        "{%- for room, cfg in R.items() -%}\n"
+        "  {%- set cur = prev.get(room) -%}\n"
+        "  {%- if trigger.id == 'scene' and t in cfg.scenes -%}\n"
+        "    {%- set cur = {'scene': t, 'since': ts} -%}\n"
+        "  {%- elif trigger.id == 'light' and t in cfg.lights and cur -%}\n"
+        f"    {{%- set settled = (now() - as_datetime(cur.since)).total_seconds() > {SCENE_GRACE} -%}}\n"
+        "    {%- set all_off = cfg.lights | select('is_state', 'on') | list | count == 0 -%}\n"
+        "    {%- if settled and (ns.changed or all_off) -%}\n"
+        "      {%- set cur = none -%}\n"
+        "    {%- endif -%}\n"
+        "  {%- endif -%}\n"
+        "  {%- if cur -%}\n"
+        "    {%- set ns.out = dict(ns.out, **{room: cur}) -%}\n"
+        "  {%- endif -%}\n"
+        "{%- endfor -%}\n"
+        "{{ ns.out }}"
+    )
+    block = [{
+        "triggers": [
+            {"trigger": "state", "entity_id": scenes, "not_from": ["unknown", "unavailable"],
+             "not_to": ["unknown", "unavailable"], "id": "scene"},
+            {"trigger": "state", "entity_id": lights, "id": "light"},
+        ],
+        "actions": [{"variables": {"rooms": compute}}],
+        "sensor": [{
+            "name": "Aktiva scener",
+            "unique_id": "aktiva_scener",
+            "icon": "mdi:palette-outline",
+            "state": "{{ rooms | count }}",
+            "attributes": {"rooms": "{{ rooms }}"},
+        }],
+    }]
+    return block
+
+
 def header_cards():
     # Lamps first (most used), then the chips. No greeting: it only took space.
     return [
@@ -860,8 +962,7 @@ def scenes_view():
         cards = [{"type": "heading", "heading": floor, "icon": ficon}]
         for r in rooms_with:
             cards.append(separator(r["name"], r["icon"]))
-            cards += [name_button(s["name"], s["icon"], scene_action(s["entity"]), columns=6)
-                      for s in r["scenes"]]
+            cards += [scene_button(r, s) for s in r["scenes"]]
         sections.append({"type": "grid", "cards": cards})
     return {"title": "Scener", "path": "scener", "icon": "mdi:palette-outline", "type": "sections",
             "max_columns": 3, "theme": THEME, "sections": sections}
@@ -874,6 +975,14 @@ if __name__ == "__main__":
 
     if "--sensor-template" in sys.argv:
         print(lit_sensor_template())
+        sys.exit()
+    if "--active-scene-template" in sys.argv:
+        class D(yaml.SafeDumper):
+            pass
+        D.add_representer(str, lambda d, v: d.represent_scalar(
+            "tag:yaml.org,2002:str", v, style="|" if "\n" in v else None))
+        print(yaml.dump(active_scene_template(), Dumper=D, allow_unicode=True, sort_keys=False,
+                        width=1000))
         sys.exit()
 
     class Dumper(yaml.SafeDumper):

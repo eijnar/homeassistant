@@ -61,11 +61,14 @@ It sits next to the older dashboards, which are left untouched.
 - **One tile per room**, grouped by floor (Markplan, Suteräng, Ute). The tile shows "Släckt" or
   "2 tända", plus the room temperature where there is a sensor ("Släckt · 20,0°"; Sovrummet,
   Hallen nere, Tvättstugan, and Datarummet when its sensor is online). While any of its lamps is
-  on, the tile gets an amber glow and its icon turns amber. Tap it to open the room.
+  on, the tile gets an amber glow and its icon turns amber. While one of the room's scenes is
+  active ([Active scene sensor](#active-scene-sensor)), its name replaces the lamp count
+  ("Säxxy tajm · 20,0°"). Tap it to open the room.
 - **Room pop-up** (a Bubble Card pop-up, a sheet from the bottom on the phone, a dialog on the
   computer):
   - **Släck** in the header turns off all the room's lamps.
-  - **Scener**: one button per scene in the room.
+  - **Scener**: one button per scene in the room. The active scene's button glows amber like a
+    lit room tile; the glow goes when the scene is changed by hand or the room goes dark.
   - **Lampor**: one slider per lamp. Tap to toggle; hold or drag sideways to dim. Only the header
     closes the sheet with a swipe, so dragging a slider doesn't close it.
   - **Appliances**, below the lamps, in the rooms that have them:
@@ -144,7 +147,8 @@ Every lamp as a slider, by floor and room, two per row. Handy on the computer.
 
 ### Scener
 
-Every room scene plus the house-wide buttons, by floor and room.
+Every room scene plus the house-wide buttons, by floor and room. Active room scenes glow amber,
+as in the room pop-ups.
 
 ## What is on the dashboard
 
@@ -238,6 +242,31 @@ template:
 
 After editing it, reload under **Developer tools → YAML → Template entities**. If the outdoor
 sensor is replaced, change its entity id here and in `OUTDOOR_TEMP` in `build_hem.py`.
+
+### Active scene sensor
+
+`sensor.aktiva_scener` ("Aktiva scener") is a **trigger-based template sensor** in
+`configuration.yaml` (under `template:`, next to the outdoor temperature sensor). It tracks which
+of a room's dashboard scenes is active. State: the number of rooms with an active scene.
+Attribute `rooms`: `{room_key: {scene, since}}`, e.g.
+`{'sovrummet': {'scene': 'scene.sovrummet_kvallsmys', 'since': '2026-12-05T13:03:09+00:00'}}`.
+The room key is the room's pop-up hash with `-` as `_` (`hallen_uppe`).
+
+- **Set** when one of the room's scenes is activated, from anywhere (dashboard, Hue remote,
+  automation): a scene entity's state is the time it was last activated.
+- **Cleared** when, more than 20 s after the scene (`SCENE_GRACE`; lamps fade in and report back
+  during that time), one of the room's lamps turns on or off, changes brightness by more than
+  8/255, colour temperature by more than 150 K, or colour by more than 10° hue or 10 %
+  saturation; or when all the room's lamps are off. The tolerances ignore the small late reports
+  Hue and Matter bulbs send after a fade.
+- A lamp going unavailable or coming back doesn't clear it. Scenes that span the house
+  (Kvällsbelysning, Nattbelysning) aren't room scenes on the dashboard and aren't tracked, except
+  *Kvällsbelysning ute*, which is the Ute room's scene.
+
+The rooms, their scenes and lamps come from `build_hem.py`; print the YAML with
+`python3 dashboards/build_hem.py --active-scene-template` and replace the block in
+`configuration.yaml` when a room's scenes or lamps change. After pasting, reload *Template
+entities* (Developer tools → YAML).
 
 ### Indoor temperature
 
