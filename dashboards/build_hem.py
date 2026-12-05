@@ -102,6 +102,11 @@ PM25 = "sensor.wellbeing_sovrummet_luftrenare_pm2_5"                   # µg/m³
 PURIFIER_MODE = "sensor.wellbeing_sovrummet_luftrenare_workmode"       # Auto / Manual
 PURIFIER_STEPS = 9   # the unit's fixed fan steps (percentage_step 11.1)
 FILTER_LOW = 10      # % left: "Byt filter"
+# Trigger-based template sensor in configuration.yaml (docs/presence-and-modes.md#device-health):
+# state = number of problems; attributes offline, low, stale, batteries, motion, report.
+# Refreshed every 15 min; the daily check automation sends its `report`.
+HEALTH = "sensor.enhetshalsa"
+HEALTH_VIEW = "/dashboard-hem/enheter"
 ECO2_BAD = 1000      # ppm: "Dålig luft"
 PM25_BAD = 25        # µg/m³
 APPLE_TV = ("media_player.vardagsrummet_2", "remote.vardagsrummet")
@@ -638,6 +643,11 @@ def status_tiles():
                                {"action": "more-info", "entity": LOCK_BATTERY}, columns=6,
                                visibility=[{"condition": "numeric_state", "entity": LOCK_BATTERY,
                                             "below": LOCK_BATTERY_LOW}]))
+    tiles.append(template_tile("Enheter", f"{{{{ states('{HEALTH}') }}}} att åtgärda",
+                               "mdi:heart-pulse", "red",
+                               {"action": "navigate", "navigation_path": HEALTH_VIEW}, columns=6,
+                               visibility=[{"condition": "numeric_state", "entity": HEALTH,
+                                            "above": 0}]))
     tiles.append(template_tile("Byt filter", "Luftrenaren i sovrummet", "mdi:air-filter", "red",
                                nav("sovrummet"), columns=6,
                                visibility=[{"condition": "numeric_state", "entity": PURIFIER_FILTER,
@@ -972,7 +982,73 @@ def scenes_view():
             "max_columns": 3, "theme": THEME, "sections": sections}
 
 
-config = {"views": [home_view(), lights_view(), scenes_view()]}
+def health_todo():
+    """Markdown: what needs fixing (offline, low battery, no motion), or 'Allt ser bra ut'."""
+    return (
+        f"{{% set h = states.{HEALTH} %}}"
+        "{% if h is none or h.state in ['unknown', 'unavailable'] %}Väntar på första kontrollen."
+        "{% else %}{% set a = h.attributes %}"
+        "{% if a.offline %}**<ha-icon icon=\"mdi:lan-disconnect\"></ha-icon> Offline**\n"
+        "{% for n in a.offline %}- {{ n }}\n{% endfor %}\n{% endif %}"
+        "{% if a.low %}**<ha-icon icon=\"mdi:battery-alert-variant-outline\"></ha-icon> Lågt batteri**\n"
+        "{% for n in a.low %}- {{ n }}\n{% endfor %}\n{% endif %}"
+        "{% if a.stale %}**<ha-icon icon=\"mdi:motion-sensor-off\"></ha-icon> Ingen rörelse**\n"
+        "{% for n in a.stale %}- {{ n }}\n{% endfor %}\n{% endif %}"
+        "{% if not (a.offline or a.low or a.stale) %}"
+        "<ha-icon icon=\"mdi:check-circle-outline\"></ha-icon> Allt ser bra ut.\n\n{% endif %}"
+        "<small>Kontrollerad {{ as_local(h.last_reported).strftime('%H:%M') }} · "
+        "avisering varje dag 18:00</small>{% endif %}"
+    )
+
+
+def battery_table():
+    """Markdown table of every battery device, lowest first."""
+    return (
+        f"{{% set b = state_attr('{HEALTH}', 'batteries') or [] %}}"
+        "| | Enhet | Rum | Batteri |\n|---|---|---|---:|\n"
+        "{% for x in b %}"
+        "{% if x.level < 0 %}{% set i = 'mdi:battery-off-outline' if x.state == 'unavailable' else 'mdi:battery-unknown' %}"
+        "{% elif x.level < 20 %}{% set i = 'mdi:battery-alert-variant-outline' %}"
+        "{% elif x.level >= 95 %}{% set i = 'mdi:battery' %}"
+        "{% else %}{% set i = 'mdi:battery-' ~ ((x.level // 10) * 10) %}{% endif %}"
+        "| <ha-icon icon=\"{{ i }}\"></ha-icon> | {{ x.name }} | {{ x.area }} | "
+        "{{ (x.level ~ ' %') if x.level >= 0 else ('offline' if x.state == 'unavailable' else 'okänt') }} |\n"
+        "{% endfor %}"
+    )
+
+
+def motion_table():
+    """Markdown table: when each motion sensor last saw motion, and its limit."""
+    return (
+        f"{{% set m = state_attr('{HEALTH}', 'motion') or [] %}}"
+        "| Sensor | Senaste rörelse | Gräns |\n|---|---|---:|\n"
+        "{% for x in m %}"
+        "| {{ '<ha-icon icon=\"mdi:alert\"></ha-icon> ' if x.stale else '' }}{{ x.name }} | "
+        "{% if x.state == 'unavailable' %}offline"
+        "{% elif x.last %}{% set h = ((now() - as_datetime(x.last)).total_seconds() / 3600) | int %}"
+        "{{ 'senaste timmen' if h < 1 else ((h ~ ' h sedan') if h < 48 else ((h // 24) ~ ' dygn sedan')) }}"
+        "{% else %}ingen än{% endif %} | "
+        "{{ (x.limit ~ ' h') if x.limit < 72 else ((x.limit // 24) ~ ' dygn') }} |\n"
+        "{% endfor %}"
+    )
+
+
+def health_view():
+    def md(content):
+        return {"type": "markdown", "content": content, "grid_options": {"columns": 12}}
+    sections = [
+        {"type": "grid", "cards": [{"type": "heading", "heading": "Att åtgärda",
+                                    "icon": "mdi:heart-pulse"}, md(health_todo())]},
+        {"type": "grid", "cards": [{"type": "heading", "heading": "Rörelsesensorer",
+                                    "icon": "mdi:motion-sensor"}, md(motion_table())]},
+        {"type": "grid", "cards": [{"type": "heading", "heading": "Batterier",
+                                    "icon": "mdi:battery-heart-variant"}, md(battery_table())]},
+    ]
+    return {"title": "Enheter", "path": "enheter", "icon": "mdi:heart-pulse", "type": "sections",
+            "max_columns": 3, "theme": THEME, "sections": sections}
+
+
+config = {"views": [home_view(), lights_view(), scenes_view(), health_view()]}
 
 if __name__ == "__main__":
     import sys
