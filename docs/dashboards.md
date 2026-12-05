@@ -79,18 +79,18 @@ Changes made in the UI editor are not in the repo until they are copied back int
 
 ## Theme
 
-The views use the **Glöd** theme (`theme: Glöd` on each view). Until it is installed HA ignores the
-setting and shows the default theme, so the dashboard works without it.
+The views use the **Glöd** theme (`theme: Glöd` on each view). Without it HA ignores the setting
+and shows the default theme, so the dashboard works either way.
 
-Install (once):
+**Installed** (5 Dec 2026): `/config/themes/glod.yaml` matches
+[`themes/glod.yaml`](../themes/glod.yaml), and `configuration.yaml` loads the folder with
+`frontend: themes: !include_dir_merge_named themes`. HA lists Glöd (dark mode); the server
+default theme is still `default`.
 
-1. Copy [`themes/glod.yaml`](../themes/glod.yaml) to `/config/themes/glod.yaml` (File editor app).
-2. Make sure `configuration.yaml` has:
-   ```yaml
-   frontend:
-     themes: !include_dir_merge_named themes
-   ```
-3. **Tools → YAML → Themes** (reload), or restart if the `frontend:` lines were new.
+To change the theme, edit `themes/glod.yaml` here and copy it to `/config/themes/glod.yaml`:
+Claude can write it with `ha_write_file` (with your OK, see [MCP setup](mcp-setup.md)), which
+also reloads themes, or paste it in the File editor app and reload under
+**Developer tools → YAML → Themes**. Keep both copies the same.
 
 A view theme only colours the dashboard's content. For the header, sidebar and dialogs to match,
 pick **Glöd** under *Profile → Theme* on each user that uses the dashboard (it's per user and
