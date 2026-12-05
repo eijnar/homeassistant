@@ -41,8 +41,9 @@ A fresh clone needs `git config fetch.prune true` set again (it is per clone, no
   global helpers, their templates or the automations that write them change.
 - Scenes decide how lights look, automations decide when: automations apply scenes rather than
   setting levels themselves (exception: Room lights' global brightness helpers). Keep each light in
-  one "turn on" automation; `scene.kvallsbelysning_inne` is mood lights only. See
-  [`docs/presence-and-modes.md`](docs/presence-and-modes.md#scenes-and-automations).
+  one "turn on" automation. Evening and night lighting are the scenes labelled **Kvällsbelysning**
+  and **Nattbelysning** (labels go on scenes, not lights); `scene.kvallsbelysning_inne` is mood
+  lights only. See [`docs/presence-and-modes.md`](docs/presence-and-modes.md#scenes-and-automations).
 
 ## Working in the live HA instance
 
