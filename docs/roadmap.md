@@ -8,19 +8,12 @@ HA's own nightly automatic backup (local only).
 
 ## Next
 
-### 1. Appliance "done" notifications
+### 1. Appliance "done" tile
 
-The washing machine and dishwasher have *running* helpers
-([Appliance helpers](dashboards.md#appliance-helpers)), but nothing tells anyone when a run ends.
-
-- An automation that sends a phone notification when `…_tvattmaskinen_kor` or
-  `binary_sensor.koket_diskmaskinen_kor` has been off for 3 min after a run of at least 10 min
-  (ignores the short off/on blips at the start of a program, and HA restarts).
-- Later: a "Tvätten är klar" / "Disken är klar" tile on the Hem dashboard, set by the same
-  automation and cleared when the door is opened or after a few hours (needs a helper per
-  appliance; see the note under [Hem (start page)](dashboards.md#hem-start-page)).
-- Both helpers worked on 5 Dec 2026 (washer 13:36–16:13, dishwasher 13:27–15:13 and
-  19:18–21:02), so the thresholds hold.
+The phone notification is done ([Appliance notifications](dashboards.md#appliance-notifications)).
+Still to do: a "Tvätten är klar" / "Disken är klar" tile on the Hem dashboard, set when a run ends
+and cleared when the machine is emptied or after a few hours (needs a helper per appliance). It
+also covers runs that end while no phone is home, which get no notification.
 
 ### 2. Warn about silent devices and low batteries
 
@@ -77,6 +70,8 @@ Each needs an OK (and the backup question) before deleting in HA:
 
 ## Done
 
+- 5 Dec 2026: washer and dishwasher "done" notifications to the phones that are home
+  ([dashboards.md](dashboards.md#appliance-notifications)).
 - 5 Dec 2026: bedroom presence automation on the re-paired FP2, ceiling button through HA,
   active scene on the dashboard ([presence-and-modes.md](presence-and-modes.md#bedroom-presence),
   [dashboards.md](dashboards.md#active-scene-sensor)).
