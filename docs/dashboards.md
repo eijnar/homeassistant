@@ -63,8 +63,21 @@ It sits next to the older dashboards, which are left untouched.
     |---|---|
     | Köket | **Diskmaskinen** (status), **Media** (Sonos) |
     | Vardagsrummet | **TV**: Apple TV player and a remote pad (back, arrows, OK, home, volume) |
-    | Sovrummet | **Luft**: air purifier speed slider, Auto / Manuell / Av, "Byt filter" when the filter is below 10 %, PM2.5 / eCO2 / humidity / temperature, a 24 h eCO2 graph. **Gardin**: open, stop, close. **Media** (Sonos) |
+    | Sovrummet | **Luft**: the air purifier ([below](#air-purifier)), "Byt filter" when the filter is below 10 %, PM2.5 / eCO2 / humidity / temperature, a 24 h eCO2 graph. **Gardin**: open, stop, close. **Media** (Sonos) |
     | Tvättstugan | **Tvättmaskinen** (status), **Media** (Sonos) |
+
+    <a id="air-purifier"></a>**Air purifier** (Electrolux, `fan.wellbeing_sovrummet_luftrenare_fanspeed`):
+    - A **mode tile** shows "Auto · steg 2 av 9", "Manuell · steg 2 av 9" or "Av". Tap it to
+      switch between Auto and Manuell (Av → Auto); hold for the fan's own dialog. **⏻** next to it
+      turns the purifier off, or on in Auto.
+    - In **Manuell** only, a row of **−**, a step bar (▮▮▯▯▯▯▯▯▯) and **+** moves one of the unit's
+      9 fixed steps at a time (`fan.decrease_speed` / `fan.increase_speed`). In Auto the unit
+      picks the speed itself and ignores speed changes from the dashboard, so the row is hidden.
+    - A card's tap action can't depend on state, so the tile and ⏻ exist once per state (Auto,
+      Manuell, off/unavailable) and visibility conditions on the fan and
+      `sensor.wellbeing_sovrummet_luftrenare_workmode` show the matching one.
+    - At night *Nattläge - Luftrenaren* sets 23 % (step 2, quiet) when Hemmaläge becomes Natt,
+      which puts the unit in Manuell, and back to Auto when Natt ends.
 
     The washing machine and dishwasher show "Kör · 42 min · 1 950 W" or "Av"; tap for the power
     history. They have **no on/off button** on purpose: their smart plugs cut the power, so a
