@@ -616,6 +616,7 @@ def header_cards():
         },
         {
             "type": "custom:mushroom-chips-card",
+            "alignment": "center",
             "chips": [
                 {
                     "type": "template",
@@ -656,7 +657,8 @@ def header_cards():
                     "entity": "input_boolean.nattlage",
                     "icon": "mdi:sleep",
                     "icon_color": "{{ 'indigo' if is_state(entity, 'on') else 'disabled' }}",
-                    "content": "Nattläge {{ 'på' if is_state(entity, 'on') else 'av' }}",
+                    # On/off is shown by the icon colour alone (indigo = on)
+                    "content": "Nattläge",
                     "tap_action": {"action": "toggle"},
                     "hold_action": {"action": "more-info"},
                 },

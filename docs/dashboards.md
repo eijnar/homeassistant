@@ -17,14 +17,15 @@ It sits next to the older dashboards, which are left untouched.
 
 ### Hem (start page)
 
-- **Greeting** ("God kväll, <namn>") and four chips:
+- **Greeting** ("God kväll, <namn>") and a centred row of four chips:
   - **Outdoor temperature** (`sensor.sensor_outdoor_temp_temperature_2`, e.g. "-4,1 °C"; blue below
     0 °C, amber below 20 °C, red above): tap to open the *Utetemperatur* pop-up, hold for HA's
     history.
   - **Indoor temperature** (`sensor.innetemperatur`, e.g. "20,2°", [below](#indoor-temperature)):
     tap to open the *Inomhus* pop-up, hold for its history.
   - **Hemmaläge** (Morgon/Dag/Kväll/Natt, with its own icon and colour): tap to change it.
-  - **Nattläge på/av**: tap to toggle `input_boolean.nattlage`.
+  - **Nattläge** (💤): the icon is indigo when on and grey when off, no on/off text. Tap to
+    toggle `input_boolean.nattlage`.
 - **Lampor**: a full-width tile, "Inga tända" or "3 tända" (from the `sensor.tanda_lampor` helper,
   see [below](#lamp-count-helper)). It glows amber like a lit room while any lamp is on, and then
   shows a **Släck allt** button (with confirmation). Tap it to open the *Tända lampor* pop-up.
