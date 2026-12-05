@@ -1,7 +1,7 @@
 # Room lights: door, motion, wasp-in-a-box and manual override
 
 File: [`blueprints/automations/room_lights.yaml`](../../blueprints/automations/room_lights.yaml)
-Current version: **v1.1.0**. Replaces [door_activated_lights](door_activated_lights.md).
+Current version: **v1.1.0**. Replaced the old `door_activated_lights` blueprint (removed 5 Dec 2026).
 
 One blueprint for every automatically lit room, whatever sensors it has.
 

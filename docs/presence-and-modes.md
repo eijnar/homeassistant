@@ -290,13 +290,11 @@ With *Morgon från* at 06:00, the remote's clock rule and `hemmalage` agree.
 | `input_number.ljusstyrka_dag` ("Ljusstyrka Dag") | 100 % | Room lights: brightness in Dag (and without a house mode) |
 | `input_number.ljusstyrka_kvall` ("Ljusstyrka Kväll") | 50 % | Room lights: brightness in Kväll |
 | `input_number.ljusstyrka_natt` ("Ljusstyrka Natt") | 20 % | Room lights: brightness in Natt / Nattläge |
-| `input_number.day_brightness` | 100 % | `door_activated_lights` automations (deprecated); delete when the last room is migrated |
-| `input_number.night_brightness` | 10 % | `door_activated_lights` automations (deprecated); delete when the last room is migrated |
-| `input_number.door_open_timeout` | 15 min | `door_activated_lights` automations (deprecated) |
-| `input_number.presence_timeout` | 5 | leftover input in two automations, not read |
 
-Room-specific helpers (e.g. `input_select.hallen_uppe_mode`, `input_number.hallen_uppe_variant`,
-`timer.hallen_nere_manuell_paus`) are documented with the blueprint or automation that uses them.
+Room-specific helpers (e.g. `input_select.hallen_uppe_mode`, `input_number.hallen_uppe_variant`)
+are documented with the blueprint or automation that uses them. The old `door_activated_lights`
+helpers (`input_number.day_brightness`, `night_brightness`, `door_open_timeout`,
+`presence_timeout`) and `timer.hallen_nere_manuell_paus` were deleted on 5 Dec 2026.
 
 ## Known issues and planned steps
 
@@ -315,6 +313,6 @@ Changes are made one step at a time. This page is updated as each is done.
 | ✔ – | The Hallen uppe Natt and Morgon scenes referenced light entities that no longer existed, so they lit nothing (also from the Hue remote). | Done: re-saved with `light.hallen_uppe_taklampor`. |
 | ✔ – | Two lists described the same lights: the Nattlampor/Kvällslampor labels (what the all-off leaves on, what sunrise turns off) and the scenes (how they look), and they drifted. The all-off also sent to a Z2M group and its bulbs (bedroom ceiling: 4 Zigbee commands for one lamp; Gillestugan: 12). Outdoor lights had their own sunset/sunrise automation. | Done (5 Dec 2026): [scene labels](#scene-labels) Kvällsbelysning and Nattbelysning; new `scene.kvallsbelysning_ute`; *Kvällsbelysning* (renamed from *Kvällsbelysning inomhus*) and *Lampor - Nattläge* target the labels; `script.lampor` keeps Nattbelysning lights on and sends only to the outermost group (HA and Z2M); sunrise reads the scenes. *Utomhuslampor vid solnedgång* switched off. |
 | – | Leftovers from the scene labels. | Step 3, after one full sunset → Natt → sunrise cycle: delete *Utomhuslampor vid solnedgång*, `scene.nattlage` and `scene.koket_nattlage`; remove the Nattlampor and Kvällslampor labels. |
-| – | *Sovrum - Närvarostyrd scen* turns on `light.sovrum_kvallampa` and `light.lampa_sovrummet_fonster` (20 %), which don't exist, so that step does nothing. | Replace the step with a bedroom scene using the current lights. |
+| ✔ – | *Sovrum - Närvarostyrd scen* turned on `light.sovrum_kvallampa` and `light.lampa_sovrummet_fonster` (20 %), which don't exist, so that step did nothing. Four bedroom scenes (Dagläge, Godmorgon på riktigt, Godnatt, Kvällsmys) also pointed at the old `light.lampa_sovrummet_sanglampa` / `light.lampa_sovrummet_fonster`, so they skipped those lamps. | Done (5 Dec 2026): the scenes use `light.sovrummet_sanglampa` / `light.sovrummet_fonsterlampa` (same levels); `scene.sovrummet_kvallslage_tomt` also turns the bed lamp off. In Kväll the automation applies that scene whenever the room is empty (instead of the missing lamp), and after 3 min without presence (instead of all off + the missing window lamp). |
 | ✔ – | *Lampor - Nattläge* had a `godmorgon` trigger with no action. | Done: removed with the scene labels. |
 | – | Pets trigger the motion/presence sensors (Hallen nere, Tvättstugan mmWave, Sovrummet FP2), so they may turn lights on, e.g. at night. | Open question: is it a problem in practice? |
