@@ -693,7 +693,9 @@ def active_scene_template():
         f"'{k}': {{'scenes': {v['scenes']}, 'lights': {v['lights']}}}" for k, v in rooms.items()) + "}"
     compute = (
         f"{{%- set R = {rooms_jinja} -%}}\n"
-        "{%- set prev = (this.attributes.get('rooms') if this is defined and this.attributes is defined else none) or {} -%}\n"
+        # `this` isn't available in a trigger-based template's actions; the sensor's own state
+        # still holds the previous value while they run
+        f"{{%- set prev = state_attr('{ACTIVE_SCENES}', 'rooms') or {{}} -%}}\n"
         "{%- set t = trigger.entity_id -%}\n"
         "{%- set f = trigger.from_state -%}\n"
         "{%- set s = trigger.to_state -%}\n"
