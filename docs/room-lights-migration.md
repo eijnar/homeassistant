@@ -1,7 +1,7 @@
 # Migrating rooms to Room lights
 
 How to move every automatically lit room from the old automations
-([door_activated_lights](blueprints/door_activated_lights.md) and hand-written ones) to
+(the old `door_activated_lights` blueprint, now removed, and hand-written ones) to
 [Room lights](blueprints/room_lights.md) v1.1. One room at a time, with a test and a way back.
 
 ## Before you start
@@ -254,7 +254,7 @@ use_blueprint:
     brightness_natt_helper: input_number.ljusstyrka_natt
 ```
 
-After the old automations are deleted, `timer.hallen_nere_manuell_paus` can be deleted too.
+Done: the two old automations and `timer.hallen_nere_manuell_paus` were deleted on 5 Dec 2026.
 
 ### 9. Serverrummet
 
@@ -294,6 +294,9 @@ Claude can check a room through the `ha-mcp` MCP server (light and sensor histor
 automation's last run). Say which room and roughly when you tested.
 
 ## When every room is migrated
+
+Done on 5 Dec 2026: the blueprint, the four helpers and the timer are deleted in HA, and the
+blueprint, its docs page and its README row are removed from this repo.
 
 1. Check that nothing uses the old blueprint: *Settings → Blueprints* shows no automations for
    *door_activated_lights*. Delete it there.
