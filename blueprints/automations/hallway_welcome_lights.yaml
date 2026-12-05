@@ -1,5 +1,5 @@
 blueprint:
-  name: "Hallway welcome lights - arrival, sunset, morning + sunrise off (Area + Labels) v0.5.0"
+  name: "Hallway welcome lights - arrival, sunset, morning + sunrise off (Area + Labels) v0.5.1"
   description: >
     Keeps a room (a critical path, e.g. the main hallway) lit while it's dark, the house is
     occupied and night mode is off. Occupancy comes from one sensor (residents + guests).
@@ -163,12 +163,14 @@ variables:
   anyone_home: "{{ is_state(occupancy_sensor, 'on') }}"
 
   # The area's lights that are on, outermost groups only (a light that is a member of another
-  # light in the area is left to that group), so each bulb gets one command.
+  # light in the area is left to that group), so each bulb gets one command. HA groups list
+  # their members in `entity_id`, Zigbee2MQTT groups in `group_entities`.
   lights_to_turn_off: >-
     {% set lights = area_entities(area_id) | select('match', '^light\\.') | list %}
     {% set ns = namespace(members=[]) %}
     {% for l in lights %}
-      {% set ns.members = ns.members + (state_attr(l, 'entity_id') or []) | list %}
+      {% set ns.members = ns.members + (state_attr(l, 'entity_id') or []) | list
+                                     + (state_attr(l, 'group_entities') or []) | list %}
     {% endfor %}
     {{ lights | reject('in', ns.members) | select('is_state', 'on') | list }}
 
