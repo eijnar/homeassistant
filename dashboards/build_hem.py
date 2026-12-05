@@ -716,7 +716,9 @@ def temp_day_chip(key, label, icon, color):
         "entity": TEMP_DAYS_SENSOR,
         "icon": icon,
         "icon_color": color,
-        "content": ("{% set d = (state_attr(entity, 'days') or []) | last %}"
+        # `last` fails on an empty list (right after a restart, before the sensor has data)
+        "content": ("{% set days = state_attr(entity, 'days') or [] %}"
+                    "{% set d = days[-1] if days else none %}"
                     f"{label} {{{{ (d.{key} | string | replace('.', ',')) ~ '°' if d else '–' }}}}"),
         "tap_action": {"action": "none"},
         "hold_action": {"action": "none"},

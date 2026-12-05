@@ -105,7 +105,8 @@ It sits next to the older dashboards, which are left untouched.
 - **Tända lampor** (from the chip) lists only the lamps that are on, each with its slider, and
   has **Släck allt** in the header.
 - **Utetemperatur** (from the temperature chip, `#ute-temp`):
-  - **Högst / Lägst / Snitt** today so far, as chips.
+  - **Högst / Lägst / Snitt** today so far, as chips ("–" until the per-day sensor has data,
+    e.g. right after a restart; this used to log template errors).
   - **Senaste dygnet**: 24 h graph coloured by temperature (blue below 0 °C, amber around 10 °C,
     red at 20 °C), with the day's high, low and average under it.
   - **Senaste veckan**: three lines per day for 7 days (high, average, low).

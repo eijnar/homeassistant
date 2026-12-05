@@ -685,8 +685,8 @@ views:
           entity: sensor.utetemperatur_per_dygn
           icon: mdi:thermometer-chevron-up
           icon_color: red
-          content: '{% set d = (state_attr(entity, ''days'') or []) | last %}Högst {{ (d.max | string | replace(''.'',
-            '','')) ~ ''°'' if d else ''–'' }}'
+          content: '{% set days = state_attr(entity, ''days'') or [] %}{% set d = days[-1] if days else none %}Högst
+            {{ (d.max | string | replace(''.'', '','')) ~ ''°'' if d else ''–'' }}'
           tap_action:
             action: none
           hold_action:
@@ -695,8 +695,8 @@ views:
           entity: sensor.utetemperatur_per_dygn
           icon: mdi:thermometer-chevron-down
           icon_color: blue
-          content: '{% set d = (state_attr(entity, ''days'') or []) | last %}Lägst {{ (d.min | string | replace(''.'',
-            '','')) ~ ''°'' if d else ''–'' }}'
+          content: '{% set days = state_attr(entity, ''days'') or [] %}{% set d = days[-1] if days else none %}Lägst
+            {{ (d.min | string | replace(''.'', '','')) ~ ''°'' if d else ''–'' }}'
           tap_action:
             action: none
           hold_action:
@@ -705,8 +705,8 @@ views:
           entity: sensor.utetemperatur_per_dygn
           icon: mdi:thermometer
           icon_color: amber
-          content: '{% set d = (state_attr(entity, ''days'') or []) | last %}Snitt {{ (d.mean | string | replace(''.'',
-            '','')) ~ ''°'' if d else ''–'' }}'
+          content: '{% set days = state_attr(entity, ''days'') or [] %}{% set d = days[-1] if days else none %}Snitt
+            {{ (d.mean | string | replace(''.'', '','')) ~ ''°'' if d else ''–'' }}'
           tap_action:
             action: none
           hold_action:
