@@ -53,6 +53,30 @@ PM25_BAD = 25        # µg/m³
 APPLE_TV = ("media_player.vardagsrummet_2", "remote.vardagsrummet")
 
 
+# One look for every chart (mini-graph-card): line, fill, points, labels, height, animation
+GRAPH_SHOW = {"fill": "fade", "points": "hover", "labels": "hover", "extrema": True,
+              "average": True, "legend": True}
+
+
+def graph(name, icon, entities, hours, decimals, show=None, **extra):
+    """A mini-graph-card in the shared style; `show` overrides parts of GRAPH_SHOW."""
+    return {
+        "type": "custom:mini-graph-card",
+        "name": name,
+        "icon": icon,
+        "entities": entities,
+        "hours_to_show": hours,
+        "decimals": decimals,
+        "line_width": 3,
+        "height": 120,
+        "hour24": True,
+        "animate": True,
+        "show": {**GRAPH_SHOW, **(show or {})},
+        **extra,
+        "grid_options": {"columns": 12},
+    }
+
+
 def L(entity, name, icon):
     """A lamp: outermost light only (a group, not its members)."""
     return {"entity": entity, "name": name, "icon": icon}
@@ -401,13 +425,10 @@ def purifier_cards():
             chip("sensor.wellbeing_sovrummet_luftrenare_humidity", "mdi:water-percent"),
             chip("sensor.sovrummet_luftrenare_sovrummet_temperatur", "mdi:thermometer"),
         ], "grid_options": {"columns": 12}},
-        {"type": "custom:mini-graph-card", "name": "Koldioxid (eCO2)", "icon": "mdi:molecule-co2",
-         "entities": [{"entity": ECO2, "name": "eCO2"}], "hours_to_show": 24,
-         "points_per_hour": 4, "line_width": 3, "hour24": True, "decimals": 0,
-         "color_thresholds": [{"value": 600, "color": "#7BC67B"}, {"value": 900, "color": "#E8A33D"},
-                              {"value": 1200, "color": "#E8613D"}],
-         "show": {"fill": "fade", "extrema": True, "labels": "hover", "points": "hover"},
-         "grid_options": {"columns": 12}},
+        graph("Koldioxid (eCO2)", "mdi:molecule-co2", [{"entity": ECO2, "name": "eCO2"}], 24, 0,
+              points_per_hour=4,
+              color_thresholds=[{"value": 600, "color": "#7BC67B"}, {"value": 900, "color": "#E8A33D"},
+                                {"value": 1200, "color": "#E8613D"}]),
     ]
 
 
@@ -554,30 +575,25 @@ def temp_day_chip(key, label, icon, color):
 
 
 def temp_table():
-    """Markdown table of the last 7 days from TEMP_DAYS_SENSOR, newest first."""
-    fmt = lambda k: f"{{{{ d.{k} | string | replace('.', ',') }}}}°"
+    """Table of the last 7 days from TEMP_DAYS_SENSOR, newest first. HTML rather than a
+    Markdown table, which only takes the width of its text; `width` is an attribute HA's
+    Markdown sanitizer keeps."""
+    fmt = lambda k: f"<td align=\"right\">{{{{ d.{k} | string | replace('.', ',') }}}}°</td>"
     return (
         f"{{% set days = state_attr('{TEMP_DAYS_SENSOR}', 'days') or [] %}}"
         "{% set wd = ['mån', 'tis', 'ons', 'tor', 'fre', 'lör', 'sön'] %}"
-        "| Dag | Högst | Lägst | Snitt |\n|:--|--:|--:|--:|\n"
+        '<table width="100%"><tr><th align="left">Dag</th><th align="right">Högst</th>'
+        '<th align="right">Lägst</th><th align="right">Snitt</th></tr>'
         "{% for d in days | reverse %}{% set t = as_datetime(d.date) %}"
-        "| {{ 'Idag' if d.date == now().date() | string "
-        "else wd[t.weekday()] ~ ' ' ~ t.day ~ '/' ~ t.month }} "
-        f"| {fmt('max')} | {fmt('min')} | {fmt('mean')} |\n"
-        "{% endfor %}"
+        "<tr><td>{{ 'Idag' if d.date == now().date() | string "
+        "else wd[t.weekday()] ~ ' ' ~ t.day ~ '/' ~ t.month }}</td>"
+        f"{fmt('max')}{fmt('min')}{fmt('mean')}</tr>"
+        "{% endfor %}</table>"
     )
 
 
 def temp_popup():
     """'Utetemperatur': today's high/low/average, 24 h graph, week graph and a 7-day table."""
-    graph = {
-        "type": "custom:mini-graph-card",
-        "decimals": 1,
-        "hour24": True,
-        "line_width": 3,
-        "animate": True,
-        "grid_options": {"columns": 12},
-    }
     cards = [
         {
             "type": "custom:mushroom-chips-card",
@@ -589,31 +605,15 @@ def temp_popup():
             ],
             "grid_options": {"columns": 12},
         },
-        {
-            **graph,
-            "name": "Senaste dygnet",
-            "icon": "mdi:thermometer",
-            "entities": [{"entity": OUTDOOR_TEMP, "name": "Ute"}],
-            "hours_to_show": 24,
-            "points_per_hour": 4,
-            "color_thresholds": TEMP_COLORS,
-            "show": {"fill": "fade", "extrema": True, "average": True,
-                     "labels": "hover", "points": "hover"},
-        },
-        {
-            **graph,
-            "name": "Senaste veckan",
-            "icon": "mdi:calendar-week",
-            "entities": [
-                {"entity": OUTDOOR_TEMP, "name": "Högst", "aggregate_func": "max", "color": "#E8613D"},
-                {"entity": OUTDOOR_TEMP, "name": "Snitt", "aggregate_func": "avg", "color": "#E8A33D"},
-                {"entity": OUTDOOR_TEMP, "name": "Lägst", "aggregate_func": "min", "color": "#4FA3F7"},
-            ],
-            "hours_to_show": 168,
-            "group_by": "date",
-            "show": {"state": False, "fill": False, "legend": True,
-                     "labels": "hover", "points": True},
-        },
+        graph("Senaste dygnet", "mdi:thermometer", [{"entity": OUTDOOR_TEMP, "name": "Ute"}], 24, 1,
+              points_per_hour=4, color_thresholds=TEMP_COLORS),
+        # Three series of daily values: no current state, high/low/average are the lines themselves
+        graph("Senaste veckan", "mdi:calendar-week", [
+                  {"entity": OUTDOOR_TEMP, "name": "Högst", "aggregate_func": "max", "color": "#E8613D"},
+                  {"entity": OUTDOOR_TEMP, "name": "Snitt", "aggregate_func": "avg", "color": "#E8A33D"},
+                  {"entity": OUTDOOR_TEMP, "name": "Lägst", "aggregate_func": "min", "color": "#4FA3F7"},
+              ], 168, 1, show={"state": False, "extrema": False, "average": False},
+              group_by="date"),
         {"type": "markdown", "content": temp_table(), "grid_options": {"columns": 12}},
     ]
     return popup("ute-temp", "Utetemperatur", "mdi:thermometer", cards)

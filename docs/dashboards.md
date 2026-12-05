@@ -90,12 +90,18 @@ It sits next to the older dashboards, which are left untouched.
   has **Släck allt** in the header.
 - **Utetemperatur** (from the temperature chip, `#ute-temp`):
   - **Högst / Lägst / Snitt** today so far, as chips.
-  - **Senaste dygnet**: 24 h graph (mini-graph-card), smooth line with a faded fill, coloured by
-    temperature (blue below 0 °C, amber around 10 °C, red at 20 °C), with today's high, low and
-    average under it.
+  - **Senaste dygnet**: 24 h graph coloured by temperature (blue below 0 °C, amber around 10 °C,
+    red at 20 °C), with the day's high, low and average under it.
   - **Senaste veckan**: three lines per day for 7 days (high, average, low).
   - **A table of the last 7 days** (Dag, Högst, Lägst, Snitt), newest first, from
-    `sensor.utetemperatur_per_dygn` ([below](#outdoor-temperature-per-day)).
+    `sensor.utetemperatur_per_dygn` ([below](#outdoor-temperature-per-day)). It is an HTML
+    table with `width="100%"`: a Markdown table only takes the width of its text.
+- **Charts** (the two temperature graphs and Sovrummet's eCO2 graph) share one look, set by
+  `graph()` and `GRAPH_SHOW` in `build_hem.py`: 3 px smooth line with a faded fill, height 120,
+  points and axis labels on hover, high/low/average under the graph, 24-hour clock, reveal
+  animation. Only the data differs: colours (temperature or eCO2 thresholds, or one colour per
+  line), decimals, and the week graph, which has no current value or high/low/average line
+  because its three lines already are the daily high, average and low.
 
 Each pop-up has its own address (`/dashboard-hem/hem#sovrummet`), so a room can be bookmarked or
 added to the phone's home screen.
