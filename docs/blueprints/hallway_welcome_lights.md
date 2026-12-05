@@ -1,7 +1,7 @@
 # Hallway welcome lights: lit while dark, someone is home and Nattläge is off
 
 File: [`blueprints/automations/hallway_welcome_lights.yaml`](../../blueprints/automations/hallway_welcome_lights.yaml)
-Current version: **v0.5.0**
+Current version: **v0.5.1**
 
 Keeps a room lit while it's dark, the house is occupied and Nattläge is off. Used for
 *Hallen uppe*: the main entrance and the critical path to every room, with no motion sensor.
@@ -29,7 +29,7 @@ whoever turned it on. The other triggers never change a light someone has set.
 
 **Whatever turns the room on also turns it off**: the room needs no label for the house's sunrise
 automation. At sunrise only the area's outermost lights that are on get the command (a light that
-is a member of another light group in the area is left to that group), so each bulb gets one
+is a member of another light group in the area, HA or Zigbee2MQTT, is left to that group), so each bulb gets one
 command. For Hallen uppe that's `light.hallen_uppe_taklampor`, which reaches all six bulbs. The room's Natt scene is only used from its Hue remote.
 
 Only the transition from empty to occupied counts as an arrival. If someone is already home, a
@@ -95,9 +95,9 @@ If no scene matches, a warning is logged (logger `blueprints.hallway_welcome_lig
 - **Hallen uppe's six bulbs are Matter over Thread.** HA's Matter integration has no group
   support, so `light.hallen_uppe_taklampor` (an HA group) still sends one command per bulb. That
   traffic goes over Thread, a separate radio network, and doesn't load Zigbee.
-- **Zigbee2MQTT groups** list their members in `group_entities`, which v0.5.0 doesn't read (it
-  only reads HA groups' `entity_id`). In an area with a Z2M group *and* its bulbs, the sunrise
-  turn-off sends to both. Hallen uppe uses HA groups, so it isn't affected.
+- **Groups:** HA groups list their members in `entity_id`, Zigbee2MQTT groups in
+  `group_entities`. Both are read (Z2M since v0.5.1), so an area can hold a group and its bulbs
+  and the sunrise turn-off still sends one command per lamp.
 - The `default_mode` and `scenes_by_mode` templates are duplicated from `hue_remote_v2.yaml`;
   change both blueprints together.
 
@@ -115,7 +115,13 @@ From **v0.4.0**: nothing to change; the sunrise inputs default to on, 00:00:00 a
 `light.hallen_uppe_taklampor` out of the Kvällsbelysning and Nattbelysning scenes, so the room
 isn't also turned off by *Turn off lights at sunrise*.
 
+From **v0.5.0**: nothing to change.
+
 ## Changelog
+
+- **v0.5.1**: The sunrise turn-off also skips members of Zigbee2MQTT groups (`group_entities`), so a
+  Z2M group and its bulbs in the same area get one command, not two. No change for Hallen uppe
+  (HA group of Matter bulbs).
 
 - **v0.5.0**: Turns the room off at sunrise (optional, with offset and fade-out), so the room
   needs no Kvällslampor label. Only the outermost lights that are on get the command, so each bulb
