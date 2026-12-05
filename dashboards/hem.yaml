@@ -13,6 +13,7 @@ views:
       title: '{% set h = now().hour %}{% if 5 <= h < 10 %}God morgon{% elif 10 <= h < 18 %}God dag{% elif 18 <=
         h < 23 %}God kväll{% else %}God natt{% endif %}, {{ user }}'
     - type: custom:mushroom-chips-card
+      alignment: center
       chips:
       - type: template
         entity: sensor.sensor_outdoor_temp_temperature_2
@@ -53,7 +54,7 @@ views:
         entity: input_boolean.nattlage
         icon: mdi:sleep
         icon_color: '{{ ''indigo'' if is_state(entity, ''on'') else ''disabled'' }}'
-        content: Nattläge {{ 'på' if is_state(entity, 'on') else 'av' }}
+        content: Nattläge
         tap_action:
           action: toggle
         hold_action:
