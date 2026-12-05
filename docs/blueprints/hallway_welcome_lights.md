@@ -1,12 +1,14 @@
 # Hallway welcome lights: lit while dark, someone is home and Nattläge is off
 
 File: [`blueprints/automations/hallway_welcome_lights.yaml`](../../blueprints/automations/hallway_welcome_lights.yaml)
-Current version: **v0.5.1**
+Current version: **v0.6.0**
 
 Keeps a room lit while it's dark, the house is occupied and Nattläge is off. Used for
 *Hallen uppe*: the main entrance and the critical path to every room, with no motion sensor.
-Evening scene from sunset or arrival, off in Nattläge (only the Nattbelysning lights stay on), Morgon scene when
-people get up in the dark, off at sunrise.
+Evening scene from sunset or arrival, off in Nattläge (only the Nattbelysning lights stay on), off at
+sunrise. The Morgon scene when Nattläge ends in the dark is optional (*Light up in the morning*),
+and off for Hallen uppe: Nattläge can end from one phone's Focus while someone is still asleep,
+and the hallway light reaches the bedroom.
 
 "Occupied" comes from one sensor, `binary_sensor.huset_ar_besatt`, which covers everyone with
 access (residents and guests). People are managed there only, never in this automation.
@@ -20,8 +22,8 @@ All triggers require the house to be occupied (arrival makes it occupied).
 | House occupied sensor `off` → `on` (first person or guest home) | dark, room off, Nattläge off | current mode's scene |
 | Sunset (± offset) | room off, Nattläge off | current mode's scene (Kväll) |
 | Global mode → **Natt** (Nattläge) | — | nothing: the house's all-off (`script.lampor`) turns the room off |
-| Global mode leaves **Natt** (Nattläge off) | dark | new mode's scene: **Morgon** after *Morgon från*, Kväll before |
-| Global mode changes otherwise (e.g. Kväll → Morgon at *Morgon från*) | dark, room off | new mode's scene |
+| Global mode leaves **Natt** (Nattläge off) | dark | new mode's scene: **Morgon** after *Morgon från* (only with *Light up in the morning* on), Kväll before |
+| Global mode changes otherwise (e.g. Kväll → Morgon at *Morgon från*) | dark, room off; to Morgon only with *Light up in the morning* on | new mode's scene |
 | **Sunrise** (± offset) | *Turn off at sunrise* on, a light in the room on | **off**, fading over *Sunrise fade-out* (900 s); also if someone set the light |
 
 Leaving Natt ignores the "room on" rule: it means people are up. Sunrise turns the room off
@@ -63,6 +65,7 @@ If no scene matches, a warning is logged (logger `blueprints.hallway_welcome_lig
 | Global mode helper | `input_select` | — | `input_select.hemmalage` |
 | Variant to apply | number (1–10) | 1 | 1 |
 | Night mode toggle | `input_boolean` | none | `input_boolean.nattlage` |
+| Light up in the morning | boolean | on | **off** |
 | Sunset offset | `HH:MM:SS`, may be negative | `00:00:00` | `00:00:00` |
 | Turn off at sunrise | boolean | on | on |
 | Sunrise offset | `HH:MM:SS`, may be negative | `00:00:00` | `00:00:00` |
@@ -117,7 +120,14 @@ isn't also turned off by *Turn off lights at sunrise*.
 
 From **v0.5.0**: nothing to change.
 
+From **v0.5.x**: nothing to change; *Light up in the morning* defaults to on (the old behaviour).
+Hallen uppe sets it off.
+
 ## Changelog
+
+- **v0.6.0**: New input *Light up in the morning* (default on). Off: a change of the global mode
+  to Morgon does nothing, so Nattläge ending (e.g. from a phone's Focus) doesn't light the room
+  while someone is still asleep. Arrival after dark, sunset and Natt → Kväll are unchanged.
 
 - **v0.5.1**: The sunrise turn-off also skips members of Zigbee2MQTT groups (`group_entities`), so a
   Z2M group and its bulbs in the same area get one command, not two. No change for Hallen uppe

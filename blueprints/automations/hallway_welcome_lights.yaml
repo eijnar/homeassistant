@@ -1,5 +1,5 @@
 blueprint:
-  name: "Hallway welcome lights - arrival, sunset, morning + sunrise off (Area + Labels) v0.5.1"
+  name: "Hallway welcome lights - arrival, sunset, morning + sunrise off (Area + Labels) v0.6.0"
   description: >
     Keeps a room (a critical path, e.g. the main hallway) lit while it's dark, the house is
     occupied and night mode is off. Occupancy comes from one sensor (residents + guests).
@@ -9,6 +9,7 @@ blueprint:
     - Global mode leaves Natt while dark (Nattläge off): the new mode's scene (e.g. Morgon).
     - Global mode changes otherwise while dark (e.g. Kväll -> Morgon at Morgon från): the new
       scene, only if the room is off.
+    - "Light up in the morning" off: a change to Morgon does nothing, so nobody asleep is woken.
     - Natt / night mode: nothing. The house's all-off turns the room off; only night lights stay on.
     - Sunrise (optional): turns the room off. Whatever turns the room on also turns it off.
 
@@ -69,6 +70,18 @@ blueprint:
       selector:
         entity:
           domain: input_boolean
+
+    morning_on:
+      name: "Light up in the morning"
+      description: >
+        Apply the Morgon scene when the global mode becomes Morgon in the dark (Nattläge turned
+        off, or Kväll -> Morgon at Morgon från). Turn off when Nattläge can end while someone is
+        still asleep (e.g. from a phone's Focus) and the room's light reaches a bedroom: the room
+        then stays dark in the morning until someone turns it on. Arrival after dark still
+        lights it, and leaving Natt to Kväll (before Morgon från) still does too.
+      default: true
+      selector:
+        boolean: {}
 
     sunset_offset:
       name: "Sunset offset"
@@ -149,6 +162,7 @@ variables:
   night_mode: !input night_mode
   transition: !input transition
   sunrise_off: !input sunrise_off
+  morning_on: !input morning_on
   sunrise_transition: !input sunrise_transition
 
   from_mode: "{{ trigger.from_state.state if trigger.id == 'mode_change' else '' }}"
@@ -208,9 +222,11 @@ condition:
       {% elif trigger.id == 'sunrise' %}
         {{ sunrise_off and any_lights_on }}
       {% elif trigger.id == 'mode_change' %}
-        {# Never to Natt (the house's all-off handles night). Leaving Natt in the dark: always
-           (people are up). Other mode changes in the dark: only if the room is off. #}
+        {# Never to Natt (the house's all-off handles night). Never to Morgon with
+           morning_on off. Leaving Natt in the dark: always (people are up). Other mode changes
+           in the dark: only if the room is off. #}
         {{ anyone_home and dark and to_mode != 'Natt' and not night_on
+           and (morning_on or to_mode != 'Morgon')
            and (from_mode == 'Natt' or not any_lights_on) }}
       {% else %}
         false
