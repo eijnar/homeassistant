@@ -290,7 +290,7 @@ use_blueprint:
 | Door only | Open: on. Close: off. |
 | Door + motion | Open, walk in, close the door behind you and stand still: stays on. Walk out and close: off about 30 s later. |
 
-Claude can check a room through the `home-assistant` MCP server (light and sensor history, the
+Claude can check a room through the `ha-mcp` MCP server (light and sensor history, the
 automation's last run). Say which room and roughly when you tested.
 
 ## When every room is migrated

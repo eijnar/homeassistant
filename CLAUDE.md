@@ -43,6 +43,21 @@ A fresh clone needs `git config fetch.prune true` set again (it is per clone, no
   setting levels themselves (exception: Room lights' global brightness helpers). Keep each light in
   one "turn on" automation; `scene.kvallsbelysning_inne` is mood lights only. See
   [`docs/presence-and-modes.md`](docs/presence-and-modes.md#scenes-and-automations).
-- The live HA instance is reachable via the `home-assistant` MCP server (see
-  `docs/mcp-setup.md`). Use it to check entities, labels, helpers and logs. Ask before calling
-  actions that change state.
+
+## Working in the live HA instance
+
+The live HA instance is reachable via the `ha-mcp` MCP server (see
+[`docs/mcp-setup.md`](docs/mcp-setup.md)), which can read and edit HA's configuration.
+
+- **Reading is free:** entities, labels, helpers, automations, scripts, scenes, logs, traces,
+  templates.
+- **Every change needs an OK first.** This covers config edits, label and registry changes,
+  deletions, and actions that change state. Show the exact change (YAML, or a before/after diff
+  for edits) and wait for the user's OK. Approval covers only the change that was shown.
+- **Backups:** ha-mcp backs up each edited automation, script, scene, helper and dashboard by
+  itself. Labels, registry changes and deletions have no automatic backup: before larger or
+  irreversible changes, ask whether the user wants a full HA backup first.
+- **Verify** each change after writing it (read it back, test templates, check traces or the log).
+- **Document** HA-side changes like repo changes (rule 1), e.g. in
+  [`docs/presence-and-modes.md`](docs/presence-and-modes.md), in a docs PR.
+- `person.ha_mcp` is ha-mcp's service account. Never give it a device tracker.
