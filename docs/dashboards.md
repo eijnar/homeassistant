@@ -166,7 +166,10 @@ Three Markdown cards, so the lists follow the sensor without a fixed list of dev
   "2 dygn sedan", "ingen än" before the first motion, "offline") and its limit; an alert icon
   marks one past its limit.
 - **Batterier**: every battery device (phones and computers excluded) with room and level, lowest
-  first; "offline" and "okänt" (no reading) sort to the top.
+  first; "offline" and "okänt" (no reading) sort to the top. Icon and level are coloured:
+  red below 20 % and offline, amber below 40 %, green from 40 %, grey without a reading
+  (`BATTERY_LOW` / `BATTERY_WARN` / `BATTERY_COLORS` in `build_hem.py`). The colour uses
+  `<font color>`, since HA's Markdown card strips `style=`.
 
 Device names are the Zigbee2MQTT names (e.g. *knapp-hallen_uppe-entren*), the same names Z2M
 shows.

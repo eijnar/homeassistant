@@ -3902,7 +3902,7 @@ views:
       content: |-
         {% set b = state_attr('sensor.enhetshalsa', 'batteries') or [] %}| | Enhet | Rum | Batteri |
         |---|---|---|---:|
-        {% for x in b %}{% if x.level < 0 %}{% set i = 'mdi:battery-off-outline' if x.state == 'unavailable' else 'mdi:battery-unknown' %}{% elif x.level < 20 %}{% set i = 'mdi:battery-alert-variant-outline' %}{% elif x.level >= 95 %}{% set i = 'mdi:battery' %}{% else %}{% set i = 'mdi:battery-' ~ ((x.level // 10) * 10) %}{% endif %}| <ha-icon icon="{{ i }}"></ha-icon> | {{ x.name }} | {{ x.area }} | {{ (x.level ~ ' %') if x.level >= 0 else ('offline' if x.state == 'unavailable' else 'okänt') }} |
+        {% for x in b %}{% if x.level < 0 and x.state == 'unavailable' %}{% set i, c, t = 'mdi:battery-off-outline', '#E8613D', 'offline' %}{% elif x.level < 0 %}{% set i, c, t = 'mdi:battery-unknown', '#8A8A8A', 'okänt' %}{% elif x.level < 20 %}{% set i, c, t = 'mdi:battery-alert-variant-outline', '#E8613D', x.level ~ ' %' %}{% elif x.level < 40 %}{% set i, c, t = 'mdi:battery-' ~ ((x.level // 10) * 10), '#E8A33D', x.level ~ ' %' %}{% elif x.level >= 95 %}{% set i, c, t = 'mdi:battery', '#7BC67B', x.level ~ ' %' %}{% else %}{% set i, c, t = 'mdi:battery-' ~ ((x.level // 10) * 10), '#7BC67B', x.level ~ ' %' %}{% endif %}| <font color="{{ c }}"><ha-icon icon="{{ i }}"></ha-icon></font> | {{ x.name }} | {{ x.area }} | <font color="{{ c }}">{{ t }}</font> |
         {% endfor %}
       grid_options:
         columns: 12

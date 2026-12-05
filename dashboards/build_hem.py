@@ -107,6 +107,11 @@ FILTER_LOW = 10      # % left: "Byt filter"
 # Refreshed every 15 min; the daily check automation sends its `report`.
 HEALTH = "sensor.enhetshalsa"
 HEALTH_VIEW = "/dashboard-hem/enheter"
+# Battery colours in the Enheter tab: red below BATTERY_LOW (and offline), amber below
+# BATTERY_WARN, green above; grey when the device reports no level.
+BATTERY_LOW = 20        # same limit as the daily check
+BATTERY_WARN = 40
+BATTERY_COLORS = {"low": "#E8613D", "warn": "#E8A33D", "ok": "#7BC67B", "none": "#8A8A8A"}
 ECO2_BAD = 1000      # ppm: "Dålig luft"
 PM25_BAD = 25        # µg/m³
 APPLE_TV = ("media_player.vardagsrummet_2", "remote.vardagsrummet")
@@ -1002,17 +1007,25 @@ def health_todo():
 
 
 def battery_table():
-    """Markdown table of every battery device, lowest first."""
+    """Markdown table of every battery device, lowest first; icon and level coloured by level.
+    Colour uses <font color>, which HA's Markdown sanitiser keeps (it strips style=)."""
+    c = BATTERY_COLORS
     return (
         f"{{% set b = state_attr('{HEALTH}', 'batteries') or [] %}}"
         "| | Enhet | Rum | Batteri |\n|---|---|---|---:|\n"
         "{% for x in b %}"
-        "{% if x.level < 0 %}{% set i = 'mdi:battery-off-outline' if x.state == 'unavailable' else 'mdi:battery-unknown' %}"
-        "{% elif x.level < 20 %}{% set i = 'mdi:battery-alert-variant-outline' %}"
-        "{% elif x.level >= 95 %}{% set i = 'mdi:battery' %}"
-        "{% else %}{% set i = 'mdi:battery-' ~ ((x.level // 10) * 10) %}{% endif %}"
-        "| <ha-icon icon=\"{{ i }}\"></ha-icon> | {{ x.name }} | {{ x.area }} | "
-        "{{ (x.level ~ ' %') if x.level >= 0 else ('offline' if x.state == 'unavailable' else 'okänt') }} |\n"
+        "{% if x.level < 0 and x.state == 'unavailable' %}"
+        f"{{% set i, c, t = 'mdi:battery-off-outline', '{c['low']}', 'offline' %}}"
+        f"{{% elif x.level < 0 %}}{{% set i, c, t = 'mdi:battery-unknown', '{c['none']}', 'okänt' %}}"
+        f"{{% elif x.level < {BATTERY_LOW} %}}"
+        f"{{% set i, c, t = 'mdi:battery-alert-variant-outline', '{c['low']}', x.level ~ ' %' %}}"
+        f"{{% elif x.level < {BATTERY_WARN} %}}"
+        f"{{% set i, c, t = 'mdi:battery-' ~ ((x.level // 10) * 10), '{c['warn']}', x.level ~ ' %' %}}"
+        f"{{% elif x.level >= 95 %}}{{% set i, c, t = 'mdi:battery', '{c['ok']}', x.level ~ ' %' %}}"
+        f"{{% else %}}{{% set i, c, t = 'mdi:battery-' ~ ((x.level // 10) * 10), '{c['ok']}', x.level ~ ' %' %}}"
+        "{% endif %}"
+        "| <font color=\"{{ c }}\"><ha-icon icon=\"{{ i }}\"></ha-icon></font> | {{ x.name }} | {{ x.area }} | "
+        "<font color=\"{{ c }}\">{{ t }}</font> |\n"
         "{% endfor %}"
     )
 
