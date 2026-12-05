@@ -1,0 +1,87 @@
+# Glöd: dark theme, soft charcoal with warm amber, for the "Hem" dashboard
+# (Bubble Card 3.4.x + Mushroom 5.x). See docs/dashboards.md.
+#
+# Install: copy this file to /config/themes/glod.yaml and make sure configuration.yaml has
+#   frontend:
+#     themes: !include_dir_merge_named themes
+# then reload themes (Tools > YAML > Themes, or the frontend.reload_themes action).
+#
+# Everything is at top level, so it also applies as a view theme when a device is in light mode.
+# Theme keys are CSS variable names without the leading "--". Quote every colour.
+Glöd:
+  # Brand
+  primary-color: "#E8A33D"
+  accent-color: "#F2B65A"
+  text-primary-color: "#1B1712"
+  text-accent-color: "#1B1712"
+  # Surfaces and text
+  primary-background-color: "#16171A"
+  secondary-background-color: "#232428"
+  card-background-color: "#1E1F23"
+  clear-background-color: "#16171A"
+  primary-text-color: "#EDE8E1"
+  secondary-text-color: "#A39C93"
+  disabled-text-color: "#6B665F"
+  divider-color: "rgba(237, 232, 225, 0.08)"
+  outline-color: "rgba(237, 232, 225, 0.10)"
+  outline-hover-color: "rgba(237, 232, 225, 0.20)"
+  shadow-color: "rgba(0, 0, 0, 0.45)"
+  scrollbar-thumb-color: "#3A3B40"
+  # States
+  state-icon-color: "#A39C93"
+  state-active-color: "#E8A33D"
+  state-light-active-color: "#F2B65A"
+  state-switch-active-color: "#E8A33D"
+  # Cards
+  ha-card-background: "#1E1F23"
+  ha-card-border-radius: "20px"
+  ha-card-border-width: "1px"
+  ha-card-border-color: "rgba(237, 232, 225, 0.06)"
+  ha-card-box-shadow: "none"
+  # Header and sidebar (only when the theme is picked in the Profile)
+  app-header-background-color: "#16171A"
+  app-header-text-color: "#EDE8E1"
+  app-header-border-bottom: "1px solid rgba(237, 232, 225, 0.06)"
+  sidebar-background-color: "#121315"
+  sidebar-text-color: "#C9C3BB"
+  sidebar-icon-color: "#8E8880"
+  sidebar-selected-text-color: "#F2B65A"
+  sidebar-selected-icon-color: "#F2B65A"
+  # Inputs (dark values, also under a view theme in light mode)
+  input-fill-color: "rgba(255, 255, 255, 0.05)"
+  input-ink-color: "rgba(255, 255, 255, 0.87)"
+  input-label-ink-color: "rgba(255, 255, 255, 0.6)"
+  input-idle-line-color: "rgba(255, 255, 255, 0.42)"
+  input-hover-line-color: "rgba(255, 255, 255, 0.87)"
+  # Font: Inter if installed, otherwise the system UI font
+  ha-font-family-body: "Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+
+  # Bubble Card
+  bubble-accent-color: "#E8A33D"
+  bubble-main-background-color: "#232428"
+  bubble-secondary-background-color: "#2C2D32"
+  bubble-icon-background-color: "#2C2D32"
+  bubble-sub-button-background-color: "#2C2D32"
+  bubble-pop-up-main-background-color: "rgba(28, 29, 33, 0.96)"
+  bubble-border-radius: "22px"
+  bubble-border: "1px solid rgba(237, 232, 225, 0.05)"
+  bubble-box-shadow: "none"
+  bubble-light-white-color: "rgb(242, 182, 90)"
+  bubble-line-background-color: "rgba(237, 232, 225, 0.10)"
+  bubble-backdrop-background-color: "rgba(8, 8, 10, 0.55)"
+  bubble-backdrop-filter: "blur(6px)"
+
+  # Mushroom (rgb values are comma triples)
+  mush-rgb-state-light: "242, 182, 90"
+  mush-card-secondary-color: "#A39C93"
+  mush-control-border-radius: "14px"
+  mush-chip-background: "#232428"
+  mush-chip-border-width: "0px"
+  mush-title-font-size: "26px"
+  mush-title-font-weight: "600"
+  mush-spacing: "12px"
+
+  # A dark-only theme: picking it in the Profile forces dark mode.
+  modes:
+    dark:
+      map-filter: "invert(0.9) hue-rotate(170deg) brightness(1.5) contrast(1.2) saturate(0.3)"
