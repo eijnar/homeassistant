@@ -69,6 +69,9 @@ It sits next to the older dashboards, which are left untouched.
   - **Släck** in the header turns off all the room's lamps.
   - **Scener**: one button per scene in the room. The active scene's button glows amber like a
     lit room tile; the glow goes when the scene is changed by hand or the room goes dark.
+    Sovrummet also has **Tak** and **Tak natt**, the ceiling scenes (80 % / 30 %) that the button
+    by the door applies ([Bedroom ceiling button](presence-and-modes.md#bedroom-ceiling-button)),
+    so the tile names them too.
   - **Lampor**: one slider per lamp. Tap to toggle; hold or drag sideways to dim. Only the header
     closes the sheet with a swipe, so dragging a slider doesn't close it.
   - **Appliances**, below the lamps, in the rooms that have them:

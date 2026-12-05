@@ -164,6 +164,8 @@ FLOORS = [
             S("scene.sovrummet_kvallsmys", "Säxxy tajm", "mdi:heart"),
             S("scene.sovrummet_kvallslage_tomt", "Kväll (tomt)", "mdi:bed-empty"),
             S("scene.sovrummet_godnatt", "Godnatt", "mdi:weather-night"),
+            S("scene.sovrummet_taklampa", "Tak", "mdi:ceiling-light"),
+            S("scene.sovrummet_taklampa_natt", "Tak natt", "mdi:ceiling-light-outline"),
         ], extras=lambda: [*curtain_cards("cover.gardin_sovrummet_fonstret"), *purifier_cards(),
                            *media_cards("media_player.sovrummet")]),
         dict(hash="hallen-uppe", name="Hallen uppe", icon="mdi:door", lights=[
