@@ -66,6 +66,18 @@ def temp_color(entity):
 
 # Appliances
 POWER = "sensor.tibber_pulse_sjugardsvagen_10_effekt"            # whole house, W
+# Tibber Pulse, whole house. Day values restart at midnight, hour values every hour.
+TIBBER = "sensor.tibber_pulse_sjugardsvagen_10_"
+ENERGY_TODAY = TIBBER + "ackumulerad_forbrukning"                       # kWh today
+ENERGY_HOUR = TIBBER + "ackumulerad_forbrukning_under_aktuell_timme"    # kWh this hour
+ENERGY_HOUR_EST = TIBBER + "beraknad_forbrukning_aktuell_timme"         # kWh, estimate for the hour
+POWER_MAX = TIBBER + "max_effekt"                                       # W, highest today
+# House power graph colours (W): green, amber from 2 kW, red from 5 kW
+POWER_COLORS = [
+    {"value": 0, "color": "#7BC67B"},
+    {"value": 2000, "color": "#E8A33D"},
+    {"value": 5000, "color": "#E8613D"},
+]
 # Threshold helpers (Settings > Helpers > Threshold) on each plug's power, see docs/dashboards.md
 WASHER = dict(name="Tvättmaskinen", icon="mdi:washing-machine", hash="tvattstugan",
               running="binary_sensor.tvattstugan_uttag_tvattstugan_tvattmaskinen_tvattmaskinen_kor",
@@ -423,7 +435,10 @@ def machine_cards(m):
     color = f"{{{{ 'amber' if is_state('{m['running']}', 'on') else 'disabled' }}}}"
     tile = template_tile(m["name"], running_text(m), m["icon"], color,
                          {"action": "more-info", "entity": m["power"]})
-    return [separator(m["name"], m["icon"]), tile]
+    chart = graph("Effekt, senaste dygnet", "mdi:flash",
+                  [{"entity": m["power"], "name": m["name"], "color": "#E8A33D"}], 24, 0,
+                  points_per_hour=4)
+    return [separator(m["name"], m["icon"]), tile, chart]
 
 
 def media_cards(entity, name="Högtalare"):
@@ -548,8 +563,9 @@ def lamp_tile():
 def status_tiles():
     """Start page 'Status': house power, plus tiles that only show when they matter."""
     kw = f"{{{{ (states('{POWER}') | float(0) / 1000) | round(1) | string | replace('.', ',') }}}} kW"
-    tiles = [template_tile(kw, "Effekt just nu", "mdi:flash", "amber",
-                           {"action": "more-info", "entity": POWER}, columns=6)]
+    power = template_tile(kw, "Effekt just nu", "mdi:flash", "amber", nav("energi"), columns=6)
+    power["hold_action"] = {"action": "more-info", "entity": POWER}
+    tiles = [power]
     for m in (WASHER, DISHWASHER):
         tiles.append(template_tile(f"{m['name']} kör", running_text(m), m["icon"], "amber",
                                    nav(m["hash"]), columns=6,
@@ -730,9 +746,47 @@ def indoor_popup():
     return popup("inomhus", "Inomhus", "mdi:home-thermometer", cards)
 
 
+def kwh(entity):
+    """Jinja: '30,8 kWh'."""
+    return f"{{{{ states('{entity}') | float(0) | round(1) | string | replace('.', ',') }}}} kWh"
+
+
+def kw(entity):
+    """Jinja: W sensor as '1,5 kW'."""
+    return (f"{{{{ (states('{entity}') | float(0) / 1000) | round(1) | string "
+            "| replace('.', ',') }} kW")
+
+
+def energy_popup():
+    """'Energi' (from the Effekt tile): house power and consumption from the Tibber Pulse."""
+    info = lambda e: {"action": "more-info", "entity": e}
+    hour = (f"{{{{ states('{ENERGY_HOUR}') | float(0) | round(2) | string | replace('.', ',') }}}} kWh"
+            f" · ca {{{{ states('{ENERGY_HOUR_EST}') | float(0) | round(1) | string "
+            "| replace('.', ',') }} kWh")
+    cards = [
+        template_tile(kw(POWER), "Just nu", "mdi:flash", "amber", info(POWER), columns=6),
+        template_tile(kwh(ENERGY_TODAY), "Idag", "mdi:lightning-bolt", "amber",
+                      info(ENERGY_TODAY), columns=6),
+        template_tile(hour, "Denna timme", "mdi:clock-outline", "amber", info(ENERGY_HOUR),
+                      columns=6),
+        template_tile(kw(POWER_MAX), "Högst idag", "mdi:arrow-up-bold", "orange",
+                      info(POWER_MAX), columns=6),
+        graph("Effekt, senaste dygnet", "mdi:flash", [{"entity": POWER, "name": "Effekt"}], 24, 0,
+              points_per_hour=4, color_thresholds=POWER_COLORS),
+        graph("Förbrukning per dag", "mdi:chart-bar",
+              [{"entity": ENERGY_TODAY, "name": "kWh", "aggregate_func": "max",
+                "color": "#E8A33D"}], 168, 1,
+              show={"graph": "bar", "state": False, "extrema": False, "average": False},
+              group_by="date", lower_bound=0),
+    ]
+    for c in cards[:4]:
+        c["hold_action"] = c["tap_action"]
+    return popup("energi", "Energi", "mdi:lightning-bolt", cards)
+
+
 def home_view():
     sections = [{"type": "grid", "cards": header_cards() + [lit_popup(), temp_popup(),
-                                                            indoor_popup()]}]
+                                                            indoor_popup(), energy_popup()]}]
     for floor, ficon, rooms in FLOORS:
         cards = [separator(floor, ficon)]
         cards += [room_button(r) for r in rooms]

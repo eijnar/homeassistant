@@ -29,7 +29,8 @@ It sits next to the older dashboards, which are left untouched.
   see [below](#lamp-count-helper)). It glows amber like a lit room while any lamp is on, and then
   shows a **Släck allt** button (with confirmation). Tap it to open the *Tända lampor* pop-up.
 - **Status**: half-width tiles. *Effekt just nu* (house power from the Tibber Pulse, e.g.
-  "1,6 kW") is always there; the others only appear when they matter, and open the room:
+  "1,6 kW") is always there: tap it for the *Energi* pop-up ([below](#energi)), hold for the
+  power history. The others only appear when they matter, and open the room:
 
   | Tile | Shows when |
   |---|---|
@@ -68,10 +69,10 @@ It sits next to the older dashboards, which are left untouched.
 
     | Room | Sections |
     |---|---|
-    | Köket | **Diskmaskinen** (status), **Media** (Sonos) |
+    | Köket | **Diskmaskinen** (status, 24 h power chart), **Media** (Sonos) |
     | Vardagsrummet | **TV**: Apple TV player and a remote pad (back, arrows, OK, home, volume) |
     | Sovrummet | **Luft**: the air purifier ([below](#air-purifier)), "Byt filter" when the filter is below 10 %, PM2.5 / eCO2 / humidity / temperature, a 24 h eCO2 graph. **Gardin**: open, stop, close. **Media** (Sonos) |
-    | Tvättstugan | **Tvättmaskinen** (status), **Media** (Sonos) |
+    | Tvättstugan | **Tvättmaskinen** (status, 24 h power chart), **Media** (Sonos) |
 
     <a id="air-purifier"></a>**Air purifier** (Electrolux, `fan.wellbeing_sovrummet_luftrenare_fanspeed`):
     - A **mode tile** shows "Auto · steg 2 av 9", "Manuell · steg 2 av 9" or "Av". Tap it to
@@ -103,12 +104,22 @@ It sits next to the older dashboards, which are left untouched.
   - **A table of the last 7 days** (Dag, Högst, Lägst, Snitt), newest first, from
     `sensor.utetemperatur_per_dygn` ([below](#outdoor-temperature-per-day)). It is an HTML
     table with `width="100%"`: a Markdown table only takes the width of its text.
+- <a id="energi"></a>**Energi** (from the *Effekt just nu* tile, `#energi`), from the Tibber
+  Pulse (`sensor.tibber_pulse_sjugardsvagen_10_*`):
+  - tiles: *Just nu* (kW), *Idag* (kWh since midnight), *Denna timme* (kWh so far · Tibber's
+    estimate for the whole hour), *Högst idag* (highest power since midnight); tap for history
+  - *Effekt, senaste dygnet*: house power, green below 2 kW, amber below 5 kW, red above
+  - *Förbrukning per dag*: one bar per day for 7 days, the day's highest value of the
+    since-midnight counter (`…_ackumulerad_forbrukning`); today's bar grows during the day
+
+  There is no electricity price sensor, so no costs.
 - **Inomhus** (from the indoor temperature chip, `#inomhus`): one tile per room with a sensor
   (Sovrummet, Hallen nere, Badrummet, Datarummet, Tvättstugan, Fermenteringsrummet), e.g.
   "20,0° · 42 %", icon blue below 18°, green below 23°, orange below 26°, red above; tap for the
   sensor's history. Under them, a 24 h graph with one line per room. Badrummet has no room tile
   (no dashboard lamps), so this is where it shows.
-- **Charts** (the two temperature graphs, the Inomhus graph, the room climate graphs and Sovrummet's eCO2 graph) share one look, set by
+- **Charts** (the two temperature graphs, the Inomhus graph, the room climate graphs, the
+  power and consumption graphs and Sovrummet's eCO2 graph) share one look, set by
   `graph()` and `GRAPH_SHOW` in `build_hem.py`: 3 px smooth line with a faded fill, height 120,
   points and axis labels on hover, high/low/average under the graph, 24-hour clock, reveal
   animation. Only the data differs: colours (temperature or eCO2 thresholds, or one colour per

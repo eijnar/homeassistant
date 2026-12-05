@@ -98,10 +98,11 @@ views:
       icon: mdi:flash
       icon_color: amber
       tap_action:
-        action: more-info
-        entity: sensor.tibber_pulse_sjugardsvagen_10_effekt
+        action: navigate
+        navigation_path: '#energi'
       hold_action:
         action: more-info
+        entity: sensor.tibber_pulse_sjugardsvagen_10_effekt
       grid_options:
         columns: 6
     - type: custom:mushroom-template-card
@@ -854,6 +855,119 @@ views:
         points_per_hour: 2
         grid_options:
           columns: 12
+    - type: custom:bubble-card
+      card_type: pop-up
+      hash: '#energi'
+      name: Energi
+      icon: mdi:lightning-bolt
+      button_type: name
+      slide_to_close: header
+      cards:
+      - type: custom:mushroom-template-card
+        primary: '{{ (states(''sensor.tibber_pulse_sjugardsvagen_10_effekt'') | float(0) / 1000) | round(1) | string
+          | replace(''.'', '','') }} kW'
+        secondary: Just nu
+        icon: mdi:flash
+        icon_color: amber
+        tap_action: &id005
+          action: more-info
+          entity: sensor.tibber_pulse_sjugardsvagen_10_effekt
+        hold_action: *id005
+        grid_options:
+          columns: 6
+      - type: custom:mushroom-template-card
+        primary: '{{ states(''sensor.tibber_pulse_sjugardsvagen_10_ackumulerad_forbrukning'') | float(0) | round(1)
+          | string | replace(''.'', '','') }} kWh'
+        secondary: Idag
+        icon: mdi:lightning-bolt
+        icon_color: amber
+        tap_action: &id006
+          action: more-info
+          entity: sensor.tibber_pulse_sjugardsvagen_10_ackumulerad_forbrukning
+        hold_action: *id006
+        grid_options:
+          columns: 6
+      - type: custom:mushroom-template-card
+        primary: '{{ states(''sensor.tibber_pulse_sjugardsvagen_10_ackumulerad_forbrukning_under_aktuell_timme'')
+          | float(0) | round(2) | string | replace(''.'', '','') }} kWh · ca {{ states(''sensor.tibber_pulse_sjugardsvagen_10_beraknad_forbrukning_aktuell_timme'')
+          | float(0) | round(1) | string | replace(''.'', '','') }} kWh'
+        secondary: Denna timme
+        icon: mdi:clock-outline
+        icon_color: amber
+        tap_action: &id007
+          action: more-info
+          entity: sensor.tibber_pulse_sjugardsvagen_10_ackumulerad_forbrukning_under_aktuell_timme
+        hold_action: *id007
+        grid_options:
+          columns: 6
+      - type: custom:mushroom-template-card
+        primary: '{{ (states(''sensor.tibber_pulse_sjugardsvagen_10_max_effekt'') | float(0) / 1000) | round(1)
+          | string | replace(''.'', '','') }} kW'
+        secondary: Högst idag
+        icon: mdi:arrow-up-bold
+        icon_color: orange
+        tap_action: &id008
+          action: more-info
+          entity: sensor.tibber_pulse_sjugardsvagen_10_max_effekt
+        hold_action: *id008
+        grid_options:
+          columns: 6
+      - type: custom:mini-graph-card
+        name: Effekt, senaste dygnet
+        icon: mdi:flash
+        entities:
+        - entity: sensor.tibber_pulse_sjugardsvagen_10_effekt
+          name: Effekt
+        hours_to_show: 24
+        decimals: 0
+        line_width: 3
+        height: 120
+        hour24: true
+        animate: true
+        show:
+          fill: fade
+          points: hover
+          labels: hover
+          extrema: true
+          average: true
+          legend: true
+        points_per_hour: 4
+        color_thresholds:
+        - value: 0
+          color: '#7BC67B'
+        - value: 2000
+          color: '#E8A33D'
+        - value: 5000
+          color: '#E8613D'
+        grid_options:
+          columns: 12
+      - type: custom:mini-graph-card
+        name: Förbrukning per dag
+        icon: mdi:chart-bar
+        entities:
+        - entity: sensor.tibber_pulse_sjugardsvagen_10_ackumulerad_forbrukning
+          name: kWh
+          aggregate_func: max
+          color: '#E8A33D'
+        hours_to_show: 168
+        decimals: 1
+        line_width: 3
+        height: 120
+        hour24: true
+        animate: true
+        show:
+          fill: fade
+          points: hover
+          labels: hover
+          extrema: false
+          average: false
+          legend: true
+          graph: bar
+          state: false
+        group_by: date
+        lower_bound: 0
+        grid_options:
+          columns: 12
   - type: grid
     cards:
     - type: custom:bubble-card
@@ -865,11 +979,11 @@ views:
       button_type: name
       name: Köket
       icon: mdi:countertop
-      tap_action: &id005
+      tap_action: &id009
         action: navigate
         navigation_path: '#koket'
       button_action:
-        tap_action: *id005
+        tap_action: *id009
       grid_options:
         columns: 6
       state_content: '{% set n = [''light.koket_fonsterlampor'', ''light.lampa_koket_koks_bordet''] | select(''is_state'',
@@ -883,11 +997,11 @@ views:
       button_type: name
       name: Vardagsrummet
       icon: mdi:sofa
-      tap_action: &id006
+      tap_action: &id010
         action: navigate
         navigation_path: '#vardagsrummet'
       button_action:
-        tap_action: *id006
+        tap_action: *id010
       grid_options:
         columns: 6
       state_content: '{% set n = [''light.lampa_vardagsrummet_taket''] | select(''is_state'', ''on'') | list | count
@@ -901,11 +1015,11 @@ views:
       button_type: name
       name: Sovrummet
       icon: mdi:bed
-      tap_action: &id007
+      tap_action: &id011
         action: navigate
         navigation_path: '#sovrummet'
       button_action:
-        tap_action: *id007
+        tap_action: *id011
       grid_options:
         columns: 6
       state_content: '{% set n = [''light.lampor_sovrummet_tak'', ''light.sovrummet_sanglampa'', ''light.sovrummet_fonsterlampa'']
@@ -921,11 +1035,11 @@ views:
       button_type: name
       name: Hallen uppe
       icon: mdi:door
-      tap_action: &id008
+      tap_action: &id012
         action: navigate
         navigation_path: '#hallen-uppe'
       button_action:
-        tap_action: *id008
+        tap_action: *id012
       grid_options:
         columns: 6
       state_content: '{% set n = [''light.hallen_uppe_taklampor''] | select(''is_state'', ''on'') | list | count
@@ -939,11 +1053,11 @@ views:
       button_type: name
       name: Trappen
       icon: mdi:stairs
-      tap_action: &id009
+      tap_action: &id013
         action: navigate
         navigation_path: '#trappen'
       button_action:
-        tap_action: *id009
+        tap_action: *id013
       grid_options:
         columns: 6
       state_content: '{% set n = [''light.lampor_trappen_vaggbelysning''] | select(''is_state'', ''on'') | list
@@ -1003,6 +1117,29 @@ views:
           action: more-info
         grid_options:
           columns: 12
+      - type: custom:mini-graph-card
+        name: Effekt, senaste dygnet
+        icon: mdi:flash
+        entities:
+        - entity: sensor.koket_diskmaskinen_effekt
+          name: Diskmaskinen
+          color: '#E8A33D'
+        hours_to_show: 24
+        decimals: 0
+        line_width: 3
+        height: 120
+        hour24: true
+        animate: true
+        show:
+          fill: fade
+          points: hover
+          labels: hover
+          extrema: true
+          average: true
+          legend: true
+        points_per_hour: 4
+        grid_options:
+          columns: 12
       - type: custom:bubble-card
         card_type: separator
         name: Media
@@ -1046,13 +1183,13 @@ views:
         button_type: name
         name: TV
         icon: mdi:television
-        tap_action: &id010
+        tap_action: &id014
           action: perform-action
           perform_action: scene.turn_on
           target:
             entity_id: scene.tv_lage
         button_action:
-          tap_action: *id010
+          tap_action: *id014
         grid_options:
           columns: 6
       - type: custom:bubble-card
@@ -1086,93 +1223,13 @@ views:
         button_type: name
         name: menu
         icon: mdi:arrow-left
-        tap_action: &id011
-          action: perform-action
-          perform_action: remote.send_command
-          target:
-            entity_id: remote.vardagsrummet
-          data:
-            command: menu
-        button_action:
-          tap_action: *id011
-        grid_options:
-          columns: 4
-        show_name: false
-        styles: |
-          .bubble-name-container { display: none !important; }
-          .bubble-wrapper { justify-content: center !important; }
-      - type: custom:bubble-card
-        card_type: button
-        button_type: name
-        name: up
-        icon: mdi:chevron-up
-        tap_action: &id012
-          action: perform-action
-          perform_action: remote.send_command
-          target:
-            entity_id: remote.vardagsrummet
-          data:
-            command: up
-        button_action:
-          tap_action: *id012
-        grid_options:
-          columns: 4
-        show_name: false
-        styles: |
-          .bubble-name-container { display: none !important; }
-          .bubble-wrapper { justify-content: center !important; }
-      - type: custom:bubble-card
-        card_type: button
-        button_type: name
-        name: home
-        icon: mdi:home-outline
-        tap_action: &id013
-          action: perform-action
-          perform_action: remote.send_command
-          target:
-            entity_id: remote.vardagsrummet
-          data:
-            command: home
-        button_action:
-          tap_action: *id013
-        grid_options:
-          columns: 4
-        show_name: false
-        styles: |
-          .bubble-name-container { display: none !important; }
-          .bubble-wrapper { justify-content: center !important; }
-      - type: custom:bubble-card
-        card_type: button
-        button_type: name
-        name: left
-        icon: mdi:chevron-left
-        tap_action: &id014
-          action: perform-action
-          perform_action: remote.send_command
-          target:
-            entity_id: remote.vardagsrummet
-          data:
-            command: left
-        button_action:
-          tap_action: *id014
-        grid_options:
-          columns: 4
-        show_name: false
-        styles: |
-          .bubble-name-container { display: none !important; }
-          .bubble-wrapper { justify-content: center !important; }
-      - type: custom:bubble-card
-        card_type: button
-        button_type: name
-        name: select
-        icon: mdi:circle-outline
         tap_action: &id015
           action: perform-action
           perform_action: remote.send_command
           target:
             entity_id: remote.vardagsrummet
           data:
-            command: select
+            command: menu
         button_action:
           tap_action: *id015
         grid_options:
@@ -1184,15 +1241,15 @@ views:
       - type: custom:bubble-card
         card_type: button
         button_type: name
-        name: right
-        icon: mdi:chevron-right
+        name: up
+        icon: mdi:chevron-up
         tap_action: &id016
           action: perform-action
           perform_action: remote.send_command
           target:
             entity_id: remote.vardagsrummet
           data:
-            command: right
+            command: up
         button_action:
           tap_action: *id016
         grid_options:
@@ -1204,15 +1261,15 @@ views:
       - type: custom:bubble-card
         card_type: button
         button_type: name
-        name: volume_down
-        icon: mdi:volume-minus
+        name: home
+        icon: mdi:home-outline
         tap_action: &id017
           action: perform-action
           perform_action: remote.send_command
           target:
             entity_id: remote.vardagsrummet
           data:
-            command: volume_down
+            command: home
         button_action:
           tap_action: *id017
         grid_options:
@@ -1224,15 +1281,15 @@ views:
       - type: custom:bubble-card
         card_type: button
         button_type: name
-        name: down
-        icon: mdi:chevron-down
+        name: left
+        icon: mdi:chevron-left
         tap_action: &id018
           action: perform-action
           perform_action: remote.send_command
           target:
             entity_id: remote.vardagsrummet
           data:
-            command: down
+            command: left
         button_action:
           tap_action: *id018
         grid_options:
@@ -1244,9 +1301,89 @@ views:
       - type: custom:bubble-card
         card_type: button
         button_type: name
+        name: select
+        icon: mdi:circle-outline
+        tap_action: &id019
+          action: perform-action
+          perform_action: remote.send_command
+          target:
+            entity_id: remote.vardagsrummet
+          data:
+            command: select
+        button_action:
+          tap_action: *id019
+        grid_options:
+          columns: 4
+        show_name: false
+        styles: |
+          .bubble-name-container { display: none !important; }
+          .bubble-wrapper { justify-content: center !important; }
+      - type: custom:bubble-card
+        card_type: button
+        button_type: name
+        name: right
+        icon: mdi:chevron-right
+        tap_action: &id020
+          action: perform-action
+          perform_action: remote.send_command
+          target:
+            entity_id: remote.vardagsrummet
+          data:
+            command: right
+        button_action:
+          tap_action: *id020
+        grid_options:
+          columns: 4
+        show_name: false
+        styles: |
+          .bubble-name-container { display: none !important; }
+          .bubble-wrapper { justify-content: center !important; }
+      - type: custom:bubble-card
+        card_type: button
+        button_type: name
+        name: volume_down
+        icon: mdi:volume-minus
+        tap_action: &id021
+          action: perform-action
+          perform_action: remote.send_command
+          target:
+            entity_id: remote.vardagsrummet
+          data:
+            command: volume_down
+        button_action:
+          tap_action: *id021
+        grid_options:
+          columns: 4
+        show_name: false
+        styles: |
+          .bubble-name-container { display: none !important; }
+          .bubble-wrapper { justify-content: center !important; }
+      - type: custom:bubble-card
+        card_type: button
+        button_type: name
+        name: down
+        icon: mdi:chevron-down
+        tap_action: &id022
+          action: perform-action
+          perform_action: remote.send_command
+          target:
+            entity_id: remote.vardagsrummet
+          data:
+            command: down
+        button_action:
+          tap_action: *id022
+        grid_options:
+          columns: 4
+        show_name: false
+        styles: |
+          .bubble-name-container { display: none !important; }
+          .bubble-wrapper { justify-content: center !important; }
+      - type: custom:bubble-card
+        card_type: button
+        button_type: name
         name: volume_up
         icon: mdi:volume-plus
-        tap_action: &id019
+        tap_action: &id023
           action: perform-action
           perform_action: remote.send_command
           target:
@@ -1254,7 +1391,7 @@ views:
           data:
             command: volume_up
         button_action:
-          tap_action: *id019
+          tap_action: *id023
         grid_options:
           columns: 4
         show_name: false
@@ -1289,67 +1426,11 @@ views:
         button_type: name
         name: Godmorgon
         icon: mdi:weather-sunset-up
-        tap_action: &id020
-          action: perform-action
-          perform_action: scene.turn_on
-          target:
-            entity_id: scene.sovrummet_godmorgon_2
-        button_action:
-          tap_action: *id020
-        grid_options:
-          columns: 6
-      - type: custom:bubble-card
-        card_type: button
-        button_type: name
-        name: Dag
-        icon: mdi:white-balance-sunny
-        tap_action: &id021
-          action: perform-action
-          perform_action: scene.turn_on
-          target:
-            entity_id: scene.sovrummet_daglage
-        button_action:
-          tap_action: *id021
-        grid_options:
-          columns: 6
-      - type: custom:bubble-card
-        card_type: button
-        button_type: name
-        name: Kvällsmys
-        icon: mdi:candle
-        tap_action: &id022
-          action: perform-action
-          perform_action: scene.turn_on
-          target:
-            entity_id: scene.kvallsmys
-        button_action:
-          tap_action: *id022
-        grid_options:
-          columns: 6
-      - type: custom:bubble-card
-        card_type: button
-        button_type: name
-        name: Säxxy tajm
-        icon: mdi:heart
-        tap_action: &id023
-          action: perform-action
-          perform_action: scene.turn_on
-          target:
-            entity_id: scene.sovrummet_kvallsmys
-        button_action:
-          tap_action: *id023
-        grid_options:
-          columns: 6
-      - type: custom:bubble-card
-        card_type: button
-        button_type: name
-        name: Kväll (tomt)
-        icon: mdi:bed-empty
         tap_action: &id024
           action: perform-action
           perform_action: scene.turn_on
           target:
-            entity_id: scene.sovrummet_kvallslage_tomt
+            entity_id: scene.sovrummet_godmorgon_2
         button_action:
           tap_action: *id024
         grid_options:
@@ -1357,15 +1438,71 @@ views:
       - type: custom:bubble-card
         card_type: button
         button_type: name
+        name: Dag
+        icon: mdi:white-balance-sunny
+        tap_action: &id025
+          action: perform-action
+          perform_action: scene.turn_on
+          target:
+            entity_id: scene.sovrummet_daglage
+        button_action:
+          tap_action: *id025
+        grid_options:
+          columns: 6
+      - type: custom:bubble-card
+        card_type: button
+        button_type: name
+        name: Kvällsmys
+        icon: mdi:candle
+        tap_action: &id026
+          action: perform-action
+          perform_action: scene.turn_on
+          target:
+            entity_id: scene.kvallsmys
+        button_action:
+          tap_action: *id026
+        grid_options:
+          columns: 6
+      - type: custom:bubble-card
+        card_type: button
+        button_type: name
+        name: Säxxy tajm
+        icon: mdi:heart
+        tap_action: &id027
+          action: perform-action
+          perform_action: scene.turn_on
+          target:
+            entity_id: scene.sovrummet_kvallsmys
+        button_action:
+          tap_action: *id027
+        grid_options:
+          columns: 6
+      - type: custom:bubble-card
+        card_type: button
+        button_type: name
+        name: Kväll (tomt)
+        icon: mdi:bed-empty
+        tap_action: &id028
+          action: perform-action
+          perform_action: scene.turn_on
+          target:
+            entity_id: scene.sovrummet_kvallslage_tomt
+        button_action:
+          tap_action: *id028
+        grid_options:
+          columns: 6
+      - type: custom:bubble-card
+        card_type: button
+        button_type: name
         name: Godnatt
         icon: mdi:weather-night
-        tap_action: &id025
+        tap_action: &id029
           action: perform-action
           perform_action: scene.turn_on
           target:
             entity_id: scene.sovrummet_godnatt
         button_action:
-          tap_action: *id025
+          tap_action: *id029
         grid_options:
           columns: 6
       - type: custom:bubble-card
@@ -1419,13 +1556,13 @@ views:
             entity_id: fan.wellbeing_sovrummet_luftrenare_fanspeed
           data:
             preset_mode: Manual
-        hold_action: &id026
+        hold_action: &id030
           action: more-info
           entity: fan.wellbeing_sovrummet_luftrenare_fanspeed
         grid_options:
           columns: 9
         visibility:
-        - &id027
+        - &id031
           condition: state
           entity: fan.wellbeing_sovrummet_luftrenare_fanspeed
           state: 'on'
@@ -1445,11 +1582,11 @@ views:
             entity_id: fan.wellbeing_sovrummet_luftrenare_fanspeed
           data:
             preset_mode: Auto
-        hold_action: *id026
+        hold_action: *id030
         grid_options:
           columns: 9
         visibility:
-        - *id027
+        - *id031
         - condition: state
           entity: sensor.wellbeing_sovrummet_luftrenare_workmode
           state: Manual
@@ -1466,11 +1603,11 @@ views:
             entity_id: fan.wellbeing_sovrummet_luftrenare_fanspeed
           data:
             preset_mode: Auto
-        hold_action: *id026
+        hold_action: *id030
         grid_options:
           columns: 9
         visibility:
-        - &id030
+        - &id034
           condition: state
           entity: fan.wellbeing_sovrummet_luftrenare_fanspeed
           state_not: 'on'
@@ -1479,7 +1616,7 @@ views:
         button_type: name
         name: ''
         icon: mdi:power
-        tap_action: &id028
+        tap_action: &id032
           action: perform-action
           perform_action: fan.set_preset_mode
           target:
@@ -1487,7 +1624,7 @@ views:
           data:
             preset_mode: PowerOff
         button_action:
-          tap_action: *id028
+          tap_action: *id032
         grid_options:
           columns: 3
         show_name: false
@@ -1495,13 +1632,13 @@ views:
           .bubble-name-container { display: none !important; }
           .bubble-wrapper { justify-content: center !important; }
         visibility:
-        - *id027
+        - *id031
       - type: custom:bubble-card
         card_type: button
         button_type: name
         name: ''
         icon: mdi:power
-        tap_action: &id029
+        tap_action: &id033
           action: perform-action
           perform_action: fan.set_preset_mode
           target:
@@ -1509,7 +1646,7 @@ views:
           data:
             preset_mode: Auto
         button_action:
-          tap_action: *id029
+          tap_action: *id033
         grid_options:
           columns: 3
         show_name: false
@@ -1517,19 +1654,19 @@ views:
           .bubble-name-container { display: none !important; }
           .bubble-wrapper { justify-content: center !important; }
         visibility:
-        - *id030
+        - *id034
       - type: custom:bubble-card
         card_type: button
         button_type: name
         name: ''
         icon: mdi:minus
-        tap_action: &id031
+        tap_action: &id035
           action: perform-action
           perform_action: fan.decrease_speed
           target:
             entity_id: fan.wellbeing_sovrummet_luftrenare_fanspeed
         button_action:
-          tap_action: *id031
+          tap_action: *id035
         grid_options:
           columns: 3
         show_name: false
@@ -1537,7 +1674,7 @@ views:
           .bubble-name-container { display: none !important; }
           .bubble-wrapper { justify-content: center !important; }
         visibility:
-        - *id027
+        - *id031
         - condition: state
           entity: sensor.wellbeing_sovrummet_luftrenare_workmode
           state: Manual
@@ -1550,11 +1687,11 @@ views:
         icon_color: amber
         tap_action:
           action: none
-        hold_action: *id026
+        hold_action: *id030
         grid_options:
           columns: 6
         visibility:
-        - *id027
+        - *id031
         - condition: state
           entity: sensor.wellbeing_sovrummet_luftrenare_workmode
           state: Manual
@@ -1563,13 +1700,13 @@ views:
         button_type: name
         name: ''
         icon: mdi:plus
-        tap_action: &id032
+        tap_action: &id036
           action: perform-action
           perform_action: fan.increase_speed
           target:
             entity_id: fan.wellbeing_sovrummet_luftrenare_fanspeed
         button_action:
-          tap_action: *id032
+          tap_action: *id036
         grid_options:
           columns: 3
         show_name: false
@@ -1577,7 +1714,7 @@ views:
           .bubble-name-container { display: none !important; }
           .bubble-wrapper { justify-content: center !important; }
         visibility:
-        - *id027
+        - *id031
         - condition: state
           entity: sensor.wellbeing_sovrummet_luftrenare_workmode
           state: Manual
@@ -1681,7 +1818,7 @@ views:
           legend: true
           labels_secondary: hover
         points_per_hour: 2
-        color_thresholds: &id044
+        color_thresholds: &id048
         - value: -50
           color: '#4FA3F7'
         - value: 18
@@ -1748,13 +1885,13 @@ views:
         button_type: name
         name: Morgon
         icon: mdi:weather-sunset-up
-        tap_action: &id033
+        tap_action: &id037
           action: perform-action
           perform_action: scene.turn_on
           target:
             entity_id: scene.01_hallen_uppe_morgon
         button_action:
-          tap_action: *id033
+          tap_action: *id037
         grid_options:
           columns: 6
       - type: custom:bubble-card
@@ -1762,13 +1899,13 @@ views:
         button_type: name
         name: Dag
         icon: mdi:white-balance-sunny
-        tap_action: &id034
+        tap_action: &id038
           action: perform-action
           perform_action: scene.turn_on
           target:
             entity_id: scene.01_hallen_uppe_daglage
         button_action:
-          tap_action: *id034
+          tap_action: *id038
         grid_options:
           columns: 6
       - type: custom:bubble-card
@@ -1776,13 +1913,13 @@ views:
         button_type: name
         name: Kväll
         icon: mdi:weather-sunset-down
-        tap_action: &id035
+        tap_action: &id039
           action: perform-action
           perform_action: scene.turn_on
           target:
             entity_id: scene.01_hallen_uppe_kvallslage_default
         button_action:
-          tap_action: *id035
+          tap_action: *id039
         grid_options:
           columns: 6
       - type: custom:bubble-card
@@ -1790,13 +1927,13 @@ views:
         button_type: name
         name: Kväll mys
         icon: mdi:candle
-        tap_action: &id036
+        tap_action: &id040
           action: perform-action
           perform_action: scene.turn_on
           target:
             entity_id: scene.02_hallen_uppe_mysigare_ljus
         button_action:
-          tap_action: *id036
+          tap_action: *id040
         grid_options:
           columns: 6
       - type: custom:bubble-card
@@ -1804,13 +1941,13 @@ views:
         button_type: name
         name: Natt
         icon: mdi:weather-night
-        tap_action: &id037
+        tap_action: &id041
           action: perform-action
           perform_action: scene.turn_on
           target:
             entity_id: scene.01_hallen_uppe_nattlage_default
         button_action:
-          tap_action: *id037
+          tap_action: *id041
         grid_options:
           columns: 6
       - type: custom:bubble-card
@@ -1882,11 +2019,11 @@ views:
       button_type: name
       name: Datarummet
       icon: mdi:desktop-classic
-      tap_action: &id038
+      tap_action: &id042
         action: navigate
         navigation_path: '#datarummet'
       button_action:
-        tap_action: *id038
+        tap_action: *id042
       grid_options:
         columns: 6
       state_content: '{% set n = [''light.lampa_datarummet_taklampa'', ''light.lampa_datarummet_formak'', ''light.lampa_datarummet_bakom_skarmarna'']
@@ -1902,11 +2039,11 @@ views:
       button_type: name
       name: Gillestugan
       icon: mdi:gamepad-square
-      tap_action: &id039
+      tap_action: &id043
         action: navigate
         navigation_path: '#gillestugan'
       button_action:
-        tap_action: *id039
+        tap_action: *id043
       grid_options:
         columns: 6
       state_content: '{% set n = [''light.lampor_gillestuga_tak'', ''light.lampor_gillestuga_tak_farg''] | select(''is_state'',
@@ -1920,11 +2057,11 @@ views:
       button_type: name
       name: Hallen nere
       icon: mdi:coat-rack
-      tap_action: &id040
+      tap_action: &id044
         action: navigate
         navigation_path: '#hallen-nere'
       button_action:
-        tap_action: *id040
+        tap_action: *id044
       grid_options:
         columns: 6
       state_content: '{% set n = [''light.lampor_hallen_nere_tak''] | select(''is_state'', ''on'') | list | count
@@ -1940,11 +2077,11 @@ views:
       button_type: name
       name: Relax
       icon: mdi:spa
-      tap_action: &id041
+      tap_action: &id045
         action: navigate
         navigation_path: '#relax'
       button_action:
-        tap_action: *id041
+        tap_action: *id045
       grid_options:
         columns: 6
       state_content: '{% set n = [''light.lampa_relaxen_taklampa''] | select(''is_state'', ''on'') | list | count
@@ -1958,11 +2095,11 @@ views:
       button_type: name
       name: Tvättstugan
       icon: mdi:washing-machine
-      tap_action: &id042
+      tap_action: &id046
         action: navigate
         navigation_path: '#tvattstugan'
       button_action:
-        tap_action: *id042
+        tap_action: *id046
       grid_options:
         columns: 6
       state_content: '{% set n = [''light.lampa_tvattstugan_taklampa''] | select(''is_state'', ''on'') | list |
@@ -1978,11 +2115,11 @@ views:
       button_type: name
       name: Övriga rum
       icon: mdi:door-closed
-      tap_action: &id043
+      tap_action: &id047
         action: navigate
         navigation_path: '#ovriga-rum'
       button_action:
-        tap_action: *id043
+        tap_action: *id047
       grid_options:
         columns: 6
       state_content: '{% set n = [''light.lampa_garderoben_taklampa'', ''light.lampa_toeletten_nere_taklampa'',
@@ -2037,7 +2174,7 @@ views:
           legend: true
           labels_secondary: hover
         points_per_hour: 2
-        color_thresholds: *id044
+        color_thresholds: *id048
         grid_options:
           columns: 12
       - type: custom:bubble-card
@@ -2049,13 +2186,13 @@ views:
         button_type: name
         name: Fullt arbete
         icon: mdi:desk-lamp-on
-        tap_action: &id045
+        tap_action: &id049
           action: perform-action
           perform_action: scene.turn_on
           target:
             entity_id: scene.full_arbete
         button_action:
-          tap_action: *id045
+          tap_action: *id049
         grid_options:
           columns: 6
       - type: custom:bubble-card
@@ -2063,13 +2200,13 @@ views:
         button_type: name
         name: Lugn kväll
         icon: mdi:weather-sunset-down
-        tap_action: &id046
+        tap_action: &id050
           action: perform-action
           perform_action: scene.turn_on
           target:
             entity_id: scene.lugn_kvall
         button_action:
-          tap_action: *id046
+          tap_action: *id050
         grid_options:
           columns: 6
       - type: custom:bubble-card
@@ -2077,13 +2214,13 @@ views:
         button_type: name
         name: Släckt
         icon: mdi:lightbulb-off-outline
-        tap_action: &id047
+        tap_action: &id051
           action: perform-action
           perform_action: scene.turn_on
           target:
             entity_id: scene.off
         button_action:
-          tap_action: *id047
+          tap_action: *id051
         grid_options:
           columns: 6
       - type: custom:bubble-card
@@ -2232,7 +2369,7 @@ views:
           legend: true
           labels_secondary: hover
         points_per_hour: 2
-        color_thresholds: *id044
+        color_thresholds: *id048
         grid_options:
           columns: 12
       - type: custom:bubble-card
@@ -2244,13 +2381,13 @@ views:
         button_type: name
         name: Dag
         icon: mdi:white-balance-sunny
-        tap_action: &id048
+        tap_action: &id052
           action: perform-action
           perform_action: scene.turn_on
           target:
             entity_id: scene.hallen_nere_daglage
         button_action:
-          tap_action: *id048
+          tap_action: *id052
         grid_options:
           columns: 6
       - type: custom:bubble-card
@@ -2258,13 +2395,13 @@ views:
         button_type: name
         name: Kväll
         icon: mdi:weather-sunset-down
-        tap_action: &id049
+        tap_action: &id053
           action: perform-action
           perform_action: scene.turn_on
           target:
             entity_id: scene.hallen_nere_kvallslage
         button_action:
-          tap_action: *id049
+          tap_action: *id053
         grid_options:
           columns: 6
       - type: custom:bubble-card
@@ -2272,13 +2409,13 @@ views:
         button_type: name
         name: Natt
         icon: mdi:weather-night
-        tap_action: &id050
+        tap_action: &id054
           action: perform-action
           perform_action: scene.turn_on
           target:
             entity_id: scene.hallen_nere_nattlage
         button_action:
-          tap_action: *id050
+          tap_action: *id054
         grid_options:
           columns: 6
       - type: custom:bubble-card
@@ -2395,7 +2532,7 @@ views:
           legend: true
           labels_secondary: hover
         points_per_hour: 2
-        color_thresholds: *id044
+        color_thresholds: *id048
         grid_options:
           columns: 12
       - type: custom:bubble-card
@@ -2430,6 +2567,29 @@ views:
           entity: sensor.uttag_tvattstugan_tvattmaskinen_power
         hold_action:
           action: more-info
+        grid_options:
+          columns: 12
+      - type: custom:mini-graph-card
+        name: Effekt, senaste dygnet
+        icon: mdi:flash
+        entities:
+        - entity: sensor.uttag_tvattstugan_tvattmaskinen_power
+          name: Tvättmaskinen
+          color: '#E8A33D'
+        hours_to_show: 24
+        decimals: 0
+        line_width: 3
+        height: 120
+        hour24: true
+        animate: true
+        show:
+          fill: fade
+          points: hover
+          labels: hover
+          extrema: true
+          average: true
+          legend: true
+        points_per_hour: 4
         grid_options:
           columns: 12
       - type: custom:bubble-card
@@ -2518,7 +2678,7 @@ views:
           legend: true
           labels_secondary: hover
         points_per_hour: 2
-        color_thresholds: *id044
+        color_thresholds: *id048
         grid_options:
           columns: 12
       - type: custom:bubble-card
@@ -2601,11 +2761,11 @@ views:
       button_type: name
       name: Ute
       icon: mdi:outdoor-lamp
-      tap_action: &id051
+      tap_action: &id055
         action: navigate
         navigation_path: '#ute'
       button_action:
-        tap_action: *id051
+        tap_action: *id055
       grid_options:
         columns: 6
       state_content: '{% set n = [''light.lampor_utomhus_fasadbelysning'', ''light.lampor_balkongen_overhang'',
@@ -2632,13 +2792,13 @@ views:
         button_type: name
         name: Kvällsbelysning ute
         icon: mdi:weather-sunset-down
-        tap_action: &id052
+        tap_action: &id056
           action: perform-action
           perform_action: scene.turn_on
           target:
             entity_id: scene.kvallsbelysning_ute
         button_action:
-          tap_action: *id052
+          tap_action: *id056
         grid_options:
           columns: 6
       - type: custom:bubble-card
@@ -3054,13 +3214,13 @@ views:
       button_type: name
       name: TV
       icon: mdi:television
-      tap_action: &id053
+      tap_action: &id057
         action: perform-action
         perform_action: scene.turn_on
         target:
           entity_id: scene.tv_lage
       button_action:
-        tap_action: *id053
+        tap_action: *id057
       grid_options:
         columns: 6
     - type: custom:bubble-card
@@ -3072,67 +3232,11 @@ views:
       button_type: name
       name: Godmorgon
       icon: mdi:weather-sunset-up
-      tap_action: &id054
-        action: perform-action
-        perform_action: scene.turn_on
-        target:
-          entity_id: scene.sovrummet_godmorgon_2
-      button_action:
-        tap_action: *id054
-      grid_options:
-        columns: 6
-    - type: custom:bubble-card
-      card_type: button
-      button_type: name
-      name: Dag
-      icon: mdi:white-balance-sunny
-      tap_action: &id055
-        action: perform-action
-        perform_action: scene.turn_on
-        target:
-          entity_id: scene.sovrummet_daglage
-      button_action:
-        tap_action: *id055
-      grid_options:
-        columns: 6
-    - type: custom:bubble-card
-      card_type: button
-      button_type: name
-      name: Kvällsmys
-      icon: mdi:candle
-      tap_action: &id056
-        action: perform-action
-        perform_action: scene.turn_on
-        target:
-          entity_id: scene.kvallsmys
-      button_action:
-        tap_action: *id056
-      grid_options:
-        columns: 6
-    - type: custom:bubble-card
-      card_type: button
-      button_type: name
-      name: Säxxy tajm
-      icon: mdi:heart
-      tap_action: &id057
-        action: perform-action
-        perform_action: scene.turn_on
-        target:
-          entity_id: scene.sovrummet_kvallsmys
-      button_action:
-        tap_action: *id057
-      grid_options:
-        columns: 6
-    - type: custom:bubble-card
-      card_type: button
-      button_type: name
-      name: Kväll (tomt)
-      icon: mdi:bed-empty
       tap_action: &id058
         action: perform-action
         perform_action: scene.turn_on
         target:
-          entity_id: scene.sovrummet_kvallslage_tomt
+          entity_id: scene.sovrummet_godmorgon_2
       button_action:
         tap_action: *id058
       grid_options:
@@ -3140,15 +3244,71 @@ views:
     - type: custom:bubble-card
       card_type: button
       button_type: name
+      name: Dag
+      icon: mdi:white-balance-sunny
+      tap_action: &id059
+        action: perform-action
+        perform_action: scene.turn_on
+        target:
+          entity_id: scene.sovrummet_daglage
+      button_action:
+        tap_action: *id059
+      grid_options:
+        columns: 6
+    - type: custom:bubble-card
+      card_type: button
+      button_type: name
+      name: Kvällsmys
+      icon: mdi:candle
+      tap_action: &id060
+        action: perform-action
+        perform_action: scene.turn_on
+        target:
+          entity_id: scene.kvallsmys
+      button_action:
+        tap_action: *id060
+      grid_options:
+        columns: 6
+    - type: custom:bubble-card
+      card_type: button
+      button_type: name
+      name: Säxxy tajm
+      icon: mdi:heart
+      tap_action: &id061
+        action: perform-action
+        perform_action: scene.turn_on
+        target:
+          entity_id: scene.sovrummet_kvallsmys
+      button_action:
+        tap_action: *id061
+      grid_options:
+        columns: 6
+    - type: custom:bubble-card
+      card_type: button
+      button_type: name
+      name: Kväll (tomt)
+      icon: mdi:bed-empty
+      tap_action: &id062
+        action: perform-action
+        perform_action: scene.turn_on
+        target:
+          entity_id: scene.sovrummet_kvallslage_tomt
+      button_action:
+        tap_action: *id062
+      grid_options:
+        columns: 6
+    - type: custom:bubble-card
+      card_type: button
+      button_type: name
       name: Godnatt
       icon: mdi:weather-night
-      tap_action: &id059
+      tap_action: &id063
         action: perform-action
         perform_action: scene.turn_on
         target:
           entity_id: scene.sovrummet_godnatt
       button_action:
-        tap_action: *id059
+        tap_action: *id063
       grid_options:
         columns: 6
     - type: custom:bubble-card
@@ -3160,13 +3320,13 @@ views:
       button_type: name
       name: Morgon
       icon: mdi:weather-sunset-up
-      tap_action: &id060
+      tap_action: &id064
         action: perform-action
         perform_action: scene.turn_on
         target:
           entity_id: scene.01_hallen_uppe_morgon
       button_action:
-        tap_action: *id060
+        tap_action: *id064
       grid_options:
         columns: 6
     - type: custom:bubble-card
@@ -3174,13 +3334,13 @@ views:
       button_type: name
       name: Dag
       icon: mdi:white-balance-sunny
-      tap_action: &id061
+      tap_action: &id065
         action: perform-action
         perform_action: scene.turn_on
         target:
           entity_id: scene.01_hallen_uppe_daglage
       button_action:
-        tap_action: *id061
+        tap_action: *id065
       grid_options:
         columns: 6
     - type: custom:bubble-card
@@ -3188,13 +3348,13 @@ views:
       button_type: name
       name: Kväll
       icon: mdi:weather-sunset-down
-      tap_action: &id062
+      tap_action: &id066
         action: perform-action
         perform_action: scene.turn_on
         target:
           entity_id: scene.01_hallen_uppe_kvallslage_default
       button_action:
-        tap_action: *id062
+        tap_action: *id066
       grid_options:
         columns: 6
     - type: custom:bubble-card
@@ -3202,13 +3362,13 @@ views:
       button_type: name
       name: Kväll mys
       icon: mdi:candle
-      tap_action: &id063
+      tap_action: &id067
         action: perform-action
         perform_action: scene.turn_on
         target:
           entity_id: scene.02_hallen_uppe_mysigare_ljus
       button_action:
-        tap_action: *id063
+        tap_action: *id067
       grid_options:
         columns: 6
     - type: custom:bubble-card
@@ -3216,13 +3376,13 @@ views:
       button_type: name
       name: Natt
       icon: mdi:weather-night
-      tap_action: &id064
+      tap_action: &id068
         action: perform-action
         perform_action: scene.turn_on
         target:
           entity_id: scene.01_hallen_uppe_nattlage_default
       button_action:
-        tap_action: *id064
+        tap_action: *id068
       grid_options:
         columns: 6
   - type: grid
@@ -3239,13 +3399,13 @@ views:
       button_type: name
       name: Fullt arbete
       icon: mdi:desk-lamp-on
-      tap_action: &id065
+      tap_action: &id069
         action: perform-action
         perform_action: scene.turn_on
         target:
           entity_id: scene.full_arbete
       button_action:
-        tap_action: *id065
+        tap_action: *id069
       grid_options:
         columns: 6
     - type: custom:bubble-card
@@ -3253,13 +3413,13 @@ views:
       button_type: name
       name: Lugn kväll
       icon: mdi:weather-sunset-down
-      tap_action: &id066
+      tap_action: &id070
         action: perform-action
         perform_action: scene.turn_on
         target:
           entity_id: scene.lugn_kvall
       button_action:
-        tap_action: *id066
+        tap_action: *id070
       grid_options:
         columns: 6
     - type: custom:bubble-card
@@ -3267,13 +3427,13 @@ views:
       button_type: name
       name: Släckt
       icon: mdi:lightbulb-off-outline
-      tap_action: &id067
+      tap_action: &id071
         action: perform-action
         perform_action: scene.turn_on
         target:
           entity_id: scene.off
       button_action:
-        tap_action: *id067
+        tap_action: *id071
       grid_options:
         columns: 6
     - type: custom:bubble-card
@@ -3285,13 +3445,13 @@ views:
       button_type: name
       name: Dag
       icon: mdi:white-balance-sunny
-      tap_action: &id068
+      tap_action: &id072
         action: perform-action
         perform_action: scene.turn_on
         target:
           entity_id: scene.hallen_nere_daglage
       button_action:
-        tap_action: *id068
+        tap_action: *id072
       grid_options:
         columns: 6
     - type: custom:bubble-card
@@ -3299,13 +3459,13 @@ views:
       button_type: name
       name: Kväll
       icon: mdi:weather-sunset-down
-      tap_action: &id069
+      tap_action: &id073
         action: perform-action
         perform_action: scene.turn_on
         target:
           entity_id: scene.hallen_nere_kvallslage
       button_action:
-        tap_action: *id069
+        tap_action: *id073
       grid_options:
         columns: 6
     - type: custom:bubble-card
@@ -3313,13 +3473,13 @@ views:
       button_type: name
       name: Natt
       icon: mdi:weather-night
-      tap_action: &id070
+      tap_action: &id074
         action: perform-action
         perform_action: scene.turn_on
         target:
           entity_id: scene.hallen_nere_nattlage
       button_action:
-        tap_action: *id070
+        tap_action: *id074
       grid_options:
         columns: 6
   - type: grid
@@ -3336,12 +3496,12 @@ views:
       button_type: name
       name: Kvällsbelysning ute
       icon: mdi:weather-sunset-down
-      tap_action: &id071
+      tap_action: &id075
         action: perform-action
         perform_action: scene.turn_on
         target:
           entity_id: scene.kvallsbelysning_ute
       button_action:
-        tap_action: *id071
+        tap_action: *id075
       grid_options:
         columns: 6
