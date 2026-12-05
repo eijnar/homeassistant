@@ -45,6 +45,8 @@ PURIFIER = "fan.wellbeing_sovrummet_luftrenare_fanspeed"
 PURIFIER_FILTER = "sensor.wellbeing_sovrummet_luftrenare_filterlife"   # %
 ECO2 = "sensor.wellbeing_sovrummet_luftrenare_eco2"                    # ppm
 PM25 = "sensor.wellbeing_sovrummet_luftrenare_pm2_5"                   # µg/m³
+PURIFIER_MODE = "sensor.wellbeing_sovrummet_luftrenare_workmode"       # Auto / Manual
+PURIFIER_STEPS = 9   # the unit's fixed fan steps (percentage_step 11.1)
 FILTER_LOW = 10      # % left: "Byt filter"
 ECO2_BAD = 1000      # ppm: "Dålig luft"
 PM25_BAD = 25        # µg/m³
@@ -340,18 +342,54 @@ def apple_tv_cards():
     ]
 
 
-def purifier_cards():
+def purifier_controls():
+    """Mode tile (shows Auto/Manuell/Av, tap toggles Auto <-> Manuell), power button, and
+    - / + steps only in Manuell. A card's action can't depend on state, so each state gets its
+    own card and visibility shows the one that matches."""
     preset = lambda p: action("fan.set_preset_mode", {"entity_id": PURIFIER}, preset_mode=p)
+    on = {"condition": "state", "entity": PURIFIER, "state": "on"}
+    not_on = {"condition": "state", "entity": PURIFIER, "state_not": "on"}
+    mode = lambda m: {"condition": "state", "entity": PURIFIER_MODE, "state": m}
+    step = (f"{{% set s = (state_attr('{PURIFIER}', 'percentage') | float(0) * {PURIFIER_STEPS} / 100)"
+            " | round(0) | int %}")
+    hold = {"action": "more-info", "entity": PURIFIER}
+
+    def tile(text, icon, color, tap, vis):
+        card = template_tile("Luftrenare", text, icon, color, tap, columns=9, visibility=vis)
+        card["hold_action"] = hold
+        return card
+
+    def icon_button(icon, act, columns, vis):
+        card = name_button("", icon, act, columns=columns, extra=ICON_ONLY)
+        card["visibility"] = vis
+        return card
+
+    return [
+        tile(step + f"Auto · steg {{{{ s }}}} av {PURIFIER_STEPS}", "mdi:fan-auto", "green",
+             preset("Manual"), [on, mode("Auto")]),
+        tile(step + f"Manuell · steg {{{{ s }}}} av {PURIFIER_STEPS}", "mdi:fan", "amber",
+             preset("Auto"), [on, mode("Manual")]),
+        tile(f"{{{{ 'Av' if is_state('{PURIFIER}', 'off') else 'Ej tillgänglig' }}}}",
+             "mdi:fan-off", "disabled", preset("Auto"), [not_on]),
+        icon_button("mdi:power", preset("PowerOff"), 3, [on]),
+        icon_button("mdi:power", preset("Auto"), 3, [not_on]),
+        icon_button("mdi:minus", action("fan.decrease_speed", {"entity_id": PURIFIER}), 3,
+                    [on, mode("Manual")]),
+        {**template_tile(step + f"{{{{ '▮' * s }}}}{{{{ '▯' * ({PURIFIER_STEPS} - s) }}}}",
+                         step + f"Steg {{{{ s }}}} av {PURIFIER_STEPS}", "mdi:speedometer",
+                         "amber", {"action": "none"}, columns=6, visibility=[on, mode("Manual")]),
+         "hold_action": hold},
+        icon_button("mdi:plus", action("fan.increase_speed", {"entity_id": PURIFIER}), 3,
+                    [on, mode("Manual")]),
+    ]
+
+
+def purifier_cards():
     chip = lambda e, icon: {"type": "entity", "entity": e, "icon": icon, "content_info": "state",
                             "tap_action": {"action": "more-info"}}
     return [
         separator("Luft", "mdi:air-purifier"),
-        {"type": "custom:bubble-card", "card_type": "button", "button_type": "slider",
-         "entity": PURIFIER, "name": "Luftrenare", "icon": "mdi:air-purifier",
-         "grid_options": {"columns": 12}},
-        name_button("Auto", "mdi:fan-auto", preset("Auto"), columns=4),
-        name_button("Manuell", "mdi:fan", preset("Manual"), columns=4),
-        name_button("Av", "mdi:fan-off", preset("PowerOff"), columns=4),
+        *purifier_controls(),
         template_tile("Byt filter",
                       f"Filtret har {{{{ states('{PURIFIER_FILTER}') }}}} % kvar",
                       "mdi:air-filter", "red", {"action": "more-info", "entity": PURIFIER_FILTER},
