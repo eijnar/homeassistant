@@ -25,6 +25,10 @@ never list `person.*` entities; they use the sensors below.
 Guests are treated like residents: with Gästläge on, the house counts as occupied and everything
 runs as normal even if no resident is home.
 
+**Service accounts** are people too: `person.ha_mcp` is the HA-MCP login (see
+[MCP setup](mcp-setup.md)). It has no device tracker, so its state is `unknown` and it never counts
+as home. Never give a service account a device tracker.
+
 ### Used by
 
 | Consumer | How |
