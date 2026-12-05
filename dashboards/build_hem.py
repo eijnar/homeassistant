@@ -21,6 +21,16 @@ OUTDOOR_TEMP = "sensor.sensor_outdoor_temp_temperature_2"
 # Template sensor helper "Tända lampor" (created in the HA UI / by Claude): number of ALL_LAMPS
 # that are on. Its template is printed by `python3 dashboards/build_hem.py --sensor-template`.
 LIT_SENSOR = "sensor.tanda_lampor"
+# Trigger-based template sensor in configuration.yaml (see docs/dashboards.md): state = today's
+# mean so far, attribute `days` = [{date, max, min, mean}] for the last 7 days, refreshed every 15 min.
+TEMP_DAYS_SENSOR = "sensor.utetemperatur_per_dygn"
+# Graph colours by temperature: cold blue -> amber -> warm red
+TEMP_COLORS = [
+    {"value": -10, "color": "#4FA3F7"},
+    {"value": 0, "color": "#8CC8F5"},
+    {"value": 10, "color": "#E8A33D"},
+    {"value": 20, "color": "#E8613D"},
+]
 
 def L(entity, name, icon):
     """A lamp: outermost light only (a group, not its members)."""
@@ -256,7 +266,10 @@ def lit_sensor_template():
 
 def header_cards():
     count = "{% set n = states(entity) | int(0) %}"
-    icon_only = {"show_name": False, "styles": ".bubble-wrapper { justify-content: center !important; }\n"}
+    # show_name only hides the text; the empty name box still takes the width, so hide it too
+    icon_only = {"show_name": False,
+                 "styles": (".bubble-name-container { display: none !important; }\n"
+                            ".bubble-wrapper { justify-content: center !important; }\n")}
     return [
         {
             "type": "custom:mushroom-title-card",
@@ -277,8 +290,8 @@ def header_cards():
                     "content": ("{% set t = states(entity) %}"
                                 "{{ (t | float | round(1) | string | replace('.', ',')) ~ ' °C' "
                                 "if is_number(t) else '–' }}"),
-                    "tap_action": {"action": "more-info"},
-                    "hold_action": {"action": "none"},
+                    "tap_action": nav("ute-temp"),
+                    "hold_action": {"action": "more-info"},
                 },
                 {
                     "type": "template",
@@ -318,8 +331,88 @@ def header_cards():
     ]
 
 
+def temp_day_chip(key, label, icon, color):
+    """A chip with today's value of `key` (max/min/mean) from TEMP_DAYS_SENSOR."""
+    return {
+        "type": "template",
+        "entity": TEMP_DAYS_SENSOR,
+        "icon": icon,
+        "icon_color": color,
+        "content": ("{% set d = (state_attr(entity, 'days') or []) | last %}"
+                    f"{label} {{{{ (d.{key} | string | replace('.', ',')) ~ '°' if d else '–' }}}}"),
+        "tap_action": {"action": "none"},
+        "hold_action": {"action": "none"},
+    }
+
+
+def temp_table():
+    """Markdown table of the last 7 days from TEMP_DAYS_SENSOR, newest first."""
+    fmt = lambda k: f"{{{{ d.{k} | string | replace('.', ',') }}}}°"
+    return (
+        f"{{% set days = state_attr('{TEMP_DAYS_SENSOR}', 'days') or [] %}}"
+        "{% set wd = ['mån', 'tis', 'ons', 'tor', 'fre', 'lör', 'sön'] %}"
+        "| Dag | Högst | Lägst | Snitt |\n|:--|--:|--:|--:|\n"
+        "{% for d in days | reverse %}{% set t = as_datetime(d.date) %}"
+        "| {{ 'Idag' if d.date == now().date() | string "
+        "else wd[t.weekday()] ~ ' ' ~ t.day ~ '/' ~ t.month }} "
+        f"| {fmt('max')} | {fmt('min')} | {fmt('mean')} |\n"
+        "{% endfor %}"
+    )
+
+
+def temp_popup():
+    """'Utetemperatur': today's high/low/average, 24 h graph, week graph and a 7-day table."""
+    graph = {
+        "type": "custom:mini-graph-card",
+        "decimals": 1,
+        "hour24": True,
+        "line_width": 3,
+        "animate": True,
+        "grid_options": {"columns": 12},
+    }
+    cards = [
+        {
+            "type": "custom:mushroom-chips-card",
+            "alignment": "center",
+            "chips": [
+                temp_day_chip("max", "Högst", "mdi:thermometer-chevron-up", "red"),
+                temp_day_chip("min", "Lägst", "mdi:thermometer-chevron-down", "blue"),
+                temp_day_chip("mean", "Snitt", "mdi:thermometer", "amber"),
+            ],
+            "grid_options": {"columns": 12},
+        },
+        {
+            **graph,
+            "name": "Senaste dygnet",
+            "icon": "mdi:thermometer",
+            "entities": [{"entity": OUTDOOR_TEMP, "name": "Ute"}],
+            "hours_to_show": 24,
+            "points_per_hour": 4,
+            "color_thresholds": TEMP_COLORS,
+            "show": {"fill": "fade", "extrema": True, "average": True,
+                     "labels": "hover", "points": "hover"},
+        },
+        {
+            **graph,
+            "name": "Senaste veckan",
+            "icon": "mdi:calendar-week",
+            "entities": [
+                {"entity": OUTDOOR_TEMP, "name": "Högst", "aggregate_func": "max", "color": "#E8613D"},
+                {"entity": OUTDOOR_TEMP, "name": "Snitt", "aggregate_func": "avg", "color": "#E8A33D"},
+                {"entity": OUTDOOR_TEMP, "name": "Lägst", "aggregate_func": "min", "color": "#4FA3F7"},
+            ],
+            "hours_to_show": 168,
+            "group_by": "date",
+            "show": {"state": False, "fill": False, "legend": True,
+                     "labels": "hover", "points": True},
+        },
+        {"type": "markdown", "content": temp_table(), "grid_options": {"columns": 12}},
+    ]
+    return popup("ute-temp", "Utetemperatur", "mdi:thermometer", cards)
+
+
 def home_view():
-    sections = [{"type": "grid", "cards": header_cards() + [lit_popup()]}]
+    sections = [{"type": "grid", "cards": header_cards() + [lit_popup(), temp_popup()]}]
     for floor, ficon, rooms in FLOORS:
         cards = [separator(floor, ficon)]
         cards += [room_button(r) for r in rooms]
