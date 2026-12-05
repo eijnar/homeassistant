@@ -167,12 +167,17 @@ only while `huset_ar_besatt` is on and Tyst läge is off:
 | When | Does |
 |---|---|
 | Kväll, someone enters, bed lamp and ceiling off, and no active scene in the room other than *Kvällsläge (tomt)* ([active scene sensor](dashboards.md#active-scene-sensor)) | `scene.kvallsmys` (2 s fade) |
-| Kväll, no presence for 1 min, and *Kvällsmys* still the active scene | bed lamp and ceiling off; the window lamp stays as *Kvällsbelysning* set it |
+| No presence for 1 min, any Hemläge, whoever turned the lamps on | bed lamp and ceiling off; the window lamp stays as *Kvällsbelysning* set it |
 | `hemmalage` becomes Natt | `scene.sovrummet_godnatt` (all off, curtain closed) |
-| Morning, daytime, Hemläge changes while someone is there | nothing |
+| Morning or daytime, someone enters; Hemläge changes while someone is there | nothing |
 
-- **Never overrides a choice:** a scene picked by hand (Säxxy tajm, Godnatt, …) or lamps adjusted
-  by hand clear or change the active scene, so the automation leaves the room alone.
+- **Never overrides a choice while someone is there:** a scene picked by hand (Säxxy tajm,
+  Godnatt, …) or lamps adjusted by hand clear or change the active scene, so walking in doesn't
+  replace them.
+- **An empty room goes dark:** after 1 min without presence the bed lamp and ceiling go off
+  whatever turned them on. The FP2 detects people who sit or lie still, so this is safe enough;
+  if it ever loses someone, moving brings *Kvällsmys* back in Kväll (other times: turn the lamps
+  on again).
 - **No morning scene:** presence can't tell asleep from awake, so *Godmorgon* stays manual
   (dashboard, remote).
 - **The window lamp belongs to *Kvällsbelysning*:** this automation only turns it on as part of
