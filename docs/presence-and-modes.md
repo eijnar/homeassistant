@@ -238,6 +238,10 @@ becomes Natt, which is why it is only ever set by Nattläge:
 
 ### Sunrise (`automation.turn_off_lights_at_sunrise`)
 
+Alias *Turn off lights at sunrise*, shown in HA as *Släck kvälls- och nattbelysning vid
+soluppgång* (renamed 5 Dec 2026 from *Släck inomhuslampor vid soluppgång*, since it now also turns
+off the outdoor lights; the entity ID is unchanged).
+
 At sunrise: fade out (15 min) every light that is on and is in a scene labelled
 **Kvällsbelysning** or **Nattbelysning** (today: kitchen and bedroom window lamps, stairwell, and
 the facade, balcony and patio overhangs); then turn Nattläge off. All other lights are left alone,
