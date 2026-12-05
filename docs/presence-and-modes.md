@@ -363,8 +363,10 @@ helpers (`input_number.day_brightness`, `night_brightness`, `door_open_timeout`,
 
 ## Device health
 
-Automation *System - Daglig enhetskontroll* (`automation.system_daglig_enhetskontroll`) checks
-the devices every day at **18:00**. If it finds anything, it creates an HA notification
+The check lives in one place, the template sensor `sensor.enhetshalsa` (*Enhetshälsa*, below).
+The automation *System - Daglig enhetskontroll* (`automation.system_daglig_enhetskontroll`) sends
+its `report` every day at **18:00**, and the Hem dashboard's
+[Enheter tab](dashboards.md#enheter) shows its lists. If the report has anything, the automation creates an HA notification
 ("Enhetskontroll", `notification_id: enhetskontroll`, the bell in the sidebar) and pushes the same
 text to the phones that are home (the same lookup as the
 [appliance notifications](dashboards.md#appliance-notifications)). If all is well it sends nothing
@@ -387,7 +389,20 @@ State: the time of the last motion anywhere. Attributes: `sensors` (`{entity_id:
 `started` (when it first fired; a sensor that has never fired counts from then). Trigger-based
 template sensors keep their state across restarts.
 
-Limits (`max_hours` in the automation):
+**`sensor.enhetshalsa`** (*Enhetshälsa*) is a trigger-based template sensor in
+`configuration.yaml`, recomputed every 15 minutes and at HA start. State: the number of problems
+(offline + low battery + no motion). Attributes:
+
+| Attribute | Content |
+|---|---|
+| `offline`, `low`, `stale` | lists of device names with problems, one per report line |
+| `report` | the text the automation sends (empty when all is well) |
+| `batteries` | every battery device: `name`, `area`, `level` (-1 without a reading), `state`; lowest first |
+| `motion` | every tracked motion sensor: `name`, `last` (time of last motion, or none), `limit` (h), `stale`, `state` |
+
+So the report the 18:00 automation sends can be up to 15 minutes old.
+
+Limits (`max_hours` in `sensor.enhetshalsa`):
 
 | Motion sensor | Limit |
 |---|---|
@@ -397,7 +412,7 @@ Limits (`max_hours` in the automation):
 | Serverrummet PIR | 14 days |
 
 - **A new motion sensor goes in two places:** the trigger list of `sensor.senaste_rorelse` and
-  `max_hours` in the automation.
+  `max_hours` in `sensor.enhetshalsa`.
 - An offline motion sensor is listed under *Offline*, not *Ingen rörelse*.
 
 ## Known issues and planned steps
