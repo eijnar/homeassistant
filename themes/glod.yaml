@@ -1,4 +1,4 @@
-# Glöd: dark theme, soft charcoal with warm amber, for the "Hem" dashboard
+# Glöd: dark theme, warm brown-black with amber, for the "Hem" dashboard
 # (Bubble Card 3.4.x + Mushroom 5.x). See docs/dashboards.md.
 #
 # Install: copy this file to /config/themes/glod.yaml and make sure configuration.yaml has
@@ -15,34 +15,36 @@ Glöd:
   text-primary-color: "#1B1712"
   text-accent-color: "#1B1712"
   # Surfaces and text
-  primary-background-color: "#16171A"
-  secondary-background-color: "#232428"
-  card-background-color: "#1E1F23"
-  clear-background-color: "#16171A"
+  # View background: a soft amber glow at the top, fading into brown-black
+  lovelace-background: "radial-gradient(ellipse 120% 50% at 50% -10%, rgba(232, 163, 61, 0.22), rgba(232, 163, 61, 0) 60%), #12110F"
+  primary-background-color: "#12110F"
+  secondary-background-color: "#25211D"
+  card-background-color: "#1C1916"
+  clear-background-color: "#12110F"
   primary-text-color: "#EDE8E1"
   secondary-text-color: "#A39C93"
   disabled-text-color: "#6B665F"
-  divider-color: "rgba(237, 232, 225, 0.08)"
-  outline-color: "rgba(237, 232, 225, 0.10)"
+  divider-color: "rgba(232, 163, 61, 0.10)"
+  outline-color: "rgba(232, 163, 61, 0.12)"
   outline-hover-color: "rgba(237, 232, 225, 0.20)"
   shadow-color: "rgba(0, 0, 0, 0.45)"
-  scrollbar-thumb-color: "#3A3B40"
+  scrollbar-thumb-color: "#3A332B"
   # States
   state-icon-color: "#A39C93"
   state-active-color: "#E8A33D"
   state-light-active-color: "#F2B65A"
   state-switch-active-color: "#E8A33D"
   # Cards
-  ha-card-background: "#1E1F23"
+  ha-card-background: "#1C1916"
   ha-card-border-radius: "20px"
   ha-card-border-width: "1px"
-  ha-card-border-color: "rgba(237, 232, 225, 0.06)"
+  ha-card-border-color: "rgba(232, 163, 61, 0.10)"
   ha-card-box-shadow: "none"
   # Header and sidebar (only when the theme is picked in the Profile)
-  app-header-background-color: "#16171A"
+  app-header-background-color: "#12110F"
   app-header-text-color: "#EDE8E1"
-  app-header-border-bottom: "1px solid rgba(237, 232, 225, 0.06)"
-  sidebar-background-color: "#121315"
+  app-header-border-bottom: "1px solid rgba(232, 163, 61, 0.10)"
+  sidebar-background-color: "#0F0E0C"
   sidebar-text-color: "#C9C3BB"
   sidebar-icon-color: "#8E8880"
   sidebar-selected-text-color: "#F2B65A"
@@ -58,13 +60,13 @@ Glöd:
 
   # Bubble Card
   bubble-accent-color: "#E8A33D"
-  bubble-main-background-color: "#232428"
-  bubble-secondary-background-color: "#2C2D32"
-  bubble-icon-background-color: "#2C2D32"
-  bubble-sub-button-background-color: "#2C2D32"
-  bubble-pop-up-main-background-color: "rgba(28, 29, 33, 0.96)"
+  bubble-main-background-color: "#221E1A"
+  bubble-secondary-background-color: "#2E2924"
+  bubble-icon-background-color: "#2E2924"
+  bubble-sub-button-background-color: "#2E2924"
+  bubble-pop-up-main-background-color: "rgba(26, 23, 20, 0.97)"
   bubble-border-radius: "22px"
-  bubble-border: "1px solid rgba(237, 232, 225, 0.05)"
+  bubble-border: "1px solid rgba(232, 163, 61, 0.09)"
   bubble-box-shadow: "none"
   bubble-light-white-color: "rgb(242, 182, 90)"
   bubble-line-background-color: "rgba(237, 232, 225, 0.10)"
@@ -75,9 +77,9 @@ Glöd:
   mush-rgb-state-light: "242, 182, 90"
   mush-card-secondary-color: "#A39C93"
   mush-control-border-radius: "14px"
-  mush-chip-background: "#232428"
+  mush-chip-background: "#25211D"
   mush-chip-border-width: "0px"
-  mush-title-font-size: "26px"
+  mush-title-font-size: "28px"
   mush-title-font-weight: "600"
   mush-spacing: "12px"
 

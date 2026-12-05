@@ -14,6 +14,13 @@ import yaml
 THEME = "Glöd"
 ACCENT = "#E8A33D"
 ACCENT_BG = "rgba(232, 163, 61, 0.20)"
+# Lit room tile: amber glow over the normal tile colour
+ACCENT_TILE = ("linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), "
+               "var(--bubble-main-background-color)")
+OUTDOOR_TEMP = "sensor.sensor_outdoor_temp_temperature_2"
+# Template sensor helper "Tända lampor" (created in the HA UI / by Claude): number of ALL_LAMPS
+# that are on. Its template is printed by `python3 dashboards/build_hem.py --sensor-template`.
+LIT_SENSOR = "sensor.tanda_lampor"
 
 def L(entity, name, icon):
     """A lamp: outermost light only (a group, not its members)."""
@@ -161,6 +168,7 @@ def room_button(room):
              "{{ (n ~ ' tänd' ~ ('a' if n > 1 else '')) if n > 0 else 'Släckt' }}")
     on_expr = f"{js_list(ents)}.some(e => hass.states[e]?.state === 'on')"
     styles = (
+        f".bubble-container {{ background: ${{{on_expr} ? '{ACCENT_TILE}' : ''}} !important; }}\n"
         f".bubble-icon-container {{ background-color: ${{{on_expr} ? '{ACCENT_BG}' : ''}} !important; }}\n"
         f".bubble-icon {{ color: ${{{on_expr} ? '{ACCENT}' : ''}} !important; }}\n"
     )
@@ -234,16 +242,21 @@ def lit_popup():
         "type": "markdown",
         "content": "Inga lampor är tända.",
         "text_only": True,
-        "visibility": [{"condition": "template",
-                        "value_template": f"{{{{ {jinja_list(ALL_LAMPS)} | select('is_state', 'on') | list | count == 0 }}}}"}],
+        "visibility": [{"condition": "numeric_state", "entity": LIT_SENSOR, "below": 1}],
     })
     off = {"name": "Släck allt", "show_name": True, "icon": "mdi:lightbulb-group-off-outline",
            "tap_action": HOUSE_ACTIONS[2]["action"]}
     return popup("tanda", "Tända lampor", "mdi:lightbulb-on-outline", cards, sub_buttons=[off])
 
 
+def lit_sensor_template():
+    """State template of the 'Tända lampor' helper (LIT_SENSOR)."""
+    return f"{{{{ {jinja_list(ALL_LAMPS)} | select('is_state', 'on') | list | count }}}}"
+
+
 def header_cards():
-    count = f"{{% set n = {jinja_list(ALL_LAMPS)} | select('is_state', 'on') | list | count %}}"
+    count = "{% set n = states(entity) | int(0) %}"
+    icon_only = {"show_name": False, "styles": ".bubble-wrapper { justify-content: center !important; }\n"}
     return [
         {
             "type": "custom:mushroom-title-card",
@@ -256,6 +269,20 @@ def header_cards():
             "chips": [
                 {
                     "type": "template",
+                    "entity": OUTDOOR_TEMP,
+                    "icon": "mdi:thermometer",
+                    "icon_color": ("{% set t = states(entity) | float(none) %}"
+                                   "{{ 'disabled' if t is none else 'blue' if t < 0 "
+                                   "else 'amber' if t < 20 else 'red' }}"),
+                    "content": ("{% set t = states(entity) %}"
+                                "{{ (t | float | round(1) | string | replace('.', ',')) ~ ' °C' "
+                                "if is_number(t) else '–' }}"),
+                    "tap_action": {"action": "more-info"},
+                    "hold_action": {"action": "none"},
+                },
+                {
+                    "type": "template",
+                    "entity": LIT_SENSOR,
                     "icon": "mdi:lightbulb-group",
                     "icon_color": count + "{{ 'amber' if n > 0 else 'disabled' }}",
                     "content": count + "{{ n }} {{ 'lampa' if n == 1 else 'lampor' }} tända",
@@ -286,7 +313,8 @@ def header_cards():
             ],
         },
         separator("Huset", "mdi:home-lightbulb-outline"),
-        *[name_button(a["name"], a["icon"], a["action"], columns=4) for a in HOUSE_ACTIONS],
+        *[name_button(a["name"], a["icon"], a["action"], columns=4, extra=icon_only)
+          for a in HOUSE_ACTIONS],
     ]
 
 
@@ -334,6 +362,12 @@ def scenes_view():
 config = {"views": [home_view(), lights_view(), scenes_view()]}
 
 if __name__ == "__main__":
+    import sys
+
+    if "--sensor-template" in sys.argv:
+        print(lit_sensor_template())
+        sys.exit()
+
     class Dumper(yaml.SafeDumper):
         pass
 

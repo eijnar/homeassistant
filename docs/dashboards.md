@@ -15,20 +15,24 @@ It sits next to the older dashboards, which are left untouched.
 
 ### Hem (start page)
 
-- **Greeting** ("God kväll, <namn>") and three chips:
-  - **N lampor tända**: tap to open the *Tända lampor* pop-up.
+- **Greeting** ("God kväll, <namn>") and four chips:
+  - **Outdoor temperature** (`sensor.sensor_outdoor_temp_temperature_2`, e.g. "-4,1 °C"; blue below
+    0 °C, amber below 20 °C, red above): tap for its history.
+  - **N lampor tända** (from the `sensor.tanda_lampor` helper, see [below](#lamp-count-helper)):
+    tap to open the *Tända lampor* pop-up.
   - **Hemmaläge** (Morgon/Dag/Kväll/Natt, with its own icon and colour): tap to change it.
   - **Nattläge på/av**: tap to toggle `input_boolean.nattlage`.
-- **Huset**: three house-wide buttons:
+- **Huset**: three house-wide buttons, icon only (the names scrolled on the phone):
 
-  | Button | Does |
+  | Button (icon) | Does |
   |---|---|
   | Kvällsbelysning | `scene.turn_on` on every scene labelled **Kvällsbelysning** (inside and outside), 2 s fade |
   | Nattbelysning | `scene.nattbelysning`, 2 s fade |
   | Släck allt | `script.lampor` after a confirmation: everything off except the night lights, Auto lamps and guest rooms (see [All off](presence-and-modes.md#all-off-scriptlampor)) |
 
 - **One tile per room**, grouped by floor (Markplan, Suteräng, Ute). The tile shows "Släckt" or
-  "2 tända" and its icon turns amber while any of its lamps is on. Tap it to open the room.
+  "2 tända"; while any of its lamps is on, the tile gets an amber glow and its icon turns amber.
+  Tap it to open the room.
 - **Room pop-up** (a Bubble Card pop-up, a sheet from the bottom on the phone, a dialog on the
   computer):
   - **Släck** in the header turns off all the room's lamps.
@@ -74,8 +78,23 @@ The live dashboard is a storage dashboard (edited in the UI). This repo keeps it
 3. Put it in HA: open the dashboard → ✏️ → ⋮ → **Raw configuration editor**, replace everything
    with `dashboards/hem.yaml` and save. Or ask Claude to write it through ha-mcp (with your OK).
 4. Commit both files in the same PR.
+5. If the lamps changed, update the template of the `sensor.tanda_lampor` helper too
+   ([below](#lamp-count-helper)).
 
 Changes made in the UI editor are not in the repo until they are copied back into the script.
+
+### Lamp count helper
+
+`sensor.tanda_lampor` ("Tända lampor") is a template sensor helper (*Settings → Devices &
+services → Helpers*): the number of dashboard lamps that are on. The lamp chip and the
+"Inga lampor är tända." line in the *Tända lampor* pop-up read it, so the lamp list lives in one
+template instead of being copied into the dashboard. Its state template is printed by:
+
+```sh
+python3 dashboards/build_hem.py --sensor-template
+```
+
+Paste the output into the helper's template when the lamps in `FLOORS` change.
 
 ## Theme
 
@@ -85,7 +104,8 @@ and shows the default theme, so the dashboard works either way.
 **Installed** (5 Dec 2026): `/config/themes/glod.yaml` matches
 [`themes/glod.yaml`](../themes/glod.yaml), and `configuration.yaml` loads the folder with
 `frontend: themes: !include_dir_merge_named themes`. HA lists Glöd (dark mode); the server
-default theme is still `default`.
+default theme is still `default`. The same day v1 (charcoal, hard to tell from HA's default
+dark theme) was replaced by the warmer v2 described below.
 
 To change the theme, edit `themes/glod.yaml` here and copy it to `/config/themes/glod.yaml`:
 Claude can write it with `ha_write_file` (with your OK, see [MCP setup](mcp-setup.md)), which
@@ -98,7 +118,8 @@ syncs across their devices). Glöd is dark-only, so picking it in the Profile al
 that user to dark mode. Don't set it as the server default: that would change every dashboard
 for every user.
 
-What the theme sets: charcoal surfaces (`#16171A` / `#1E1F23`), warm amber accent (`#E8A33D`),
+What the theme sets: warm brown-black surfaces (`#12110F` / `#1C1916`) under a soft amber glow at
+the top of the view (`lovelace-background`), amber-tinted borders, warm amber accent (`#E8A33D`),
 rounder cards, no shadows, and the Bubble Card and Mushroom variables (pop-up background,
 accent, radii, chip style). The font is Inter if the device has it, otherwise the system font.
 
