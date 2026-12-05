@@ -27,6 +27,18 @@ views:
         hold_action:
           action: more-info
       - type: template
+        entity: sensor.innetemperatur
+        icon: mdi:home-thermometer
+        icon_color: '{% set t = states(''sensor.innetemperatur'') | float(none) %}{{ ''disabled'' if t is none else
+          ''blue'' if t < 18 else ''green'' if t < 23 else ''orange'' if t < 26 else ''red'' }}'
+        content: '{% set t = states(''sensor.innetemperatur'') %}{{ (t | float | round(1) | string | replace(''.'',
+          '','')) ~ ''°'' if is_number(t) else ''–'' }}'
+        tap_action:
+          action: navigate
+          navigation_path: '#inomhus'
+        hold_action:
+          action: more-info
+      - type: template
         entity: input_select.hemmalage
         icon: '{{ {''Morgon'': ''mdi:weather-sunset-up'', ''Dag'': ''mdi:white-balance-sunny'', ''Kväll'': ''mdi:weather-sunset-down'',
           ''Natt'': ''mdi:weather-night''}.get(states(entity), ''mdi:home'') }}'
@@ -698,6 +710,150 @@ views:
           d.mean | string | replace(''.'', '','') }}°</td></tr>{% endfor %}</table>'
         grid_options:
           columns: 12
+    - type: custom:bubble-card
+      card_type: pop-up
+      hash: '#inomhus'
+      name: Inomhus
+      icon: mdi:home-thermometer
+      button_type: name
+      slide_to_close: header
+      cards:
+      - type: custom:mushroom-template-card
+        primary: Sovrummet
+        secondary: '{% set t = states(''sensor.sovrummet_luftrenare_sovrummet_temperatur'') %}{{ (t | float | round(1)
+          | string | replace(''.'', '','')) ~ ''°'' if is_number(t) else ''–'' }}{{ '' · '' ~ (states(''sensor.wellbeing_sovrummet_luftrenare_humidity'')
+          | float(0) | round(0) | int) ~ '' %'' if is_number(states(''sensor.wellbeing_sovrummet_luftrenare_humidity''))
+          else '''' }}'
+        icon: mdi:thermometer
+        icon_color: '{% set t = states(''sensor.sovrummet_luftrenare_sovrummet_temperatur'') | float(none) %}{{
+          ''disabled'' if t is none else ''blue'' if t < 18 else ''green'' if t < 23 else ''orange'' if t < 26 else
+          ''red'' }}'
+        tap_action:
+          action: more-info
+          entity: sensor.sovrummet_luftrenare_sovrummet_temperatur
+        hold_action:
+          action: more-info
+        grid_options:
+          columns: 6
+      - type: custom:mushroom-template-card
+        primary: Hallen nere
+        secondary: '{% set t = states(''sensor.hallen_nere_temperatur'') %}{{ (t | float | round(1) | string | replace(''.'',
+          '','')) ~ ''°'' if is_number(t) else ''–'' }}{{ '' · '' ~ (states(''sensor.hallen_nere_luftfuktighet'')
+          | float(0) | round(0) | int) ~ '' %'' if is_number(states(''sensor.hallen_nere_luftfuktighet'')) else
+          '''' }}'
+        icon: mdi:thermometer
+        icon_color: '{% set t = states(''sensor.hallen_nere_temperatur'') | float(none) %}{{ ''disabled'' if t is
+          none else ''blue'' if t < 18 else ''green'' if t < 23 else ''orange'' if t < 26 else ''red'' }}'
+        tap_action:
+          action: more-info
+          entity: sensor.hallen_nere_temperatur
+        hold_action:
+          action: more-info
+        grid_options:
+          columns: 6
+      - type: custom:mushroom-template-card
+        primary: Badrummet
+        secondary: '{% set t = states(''sensor.badrummet_temperatur'') %}{{ (t | float | round(1) | string | replace(''.'',
+          '','')) ~ ''°'' if is_number(t) else ''–'' }}{{ '' · '' ~ (states(''sensor.badrummet_luftfuktighet'')
+          | float(0) | round(0) | int) ~ '' %'' if is_number(states(''sensor.badrummet_luftfuktighet'')) else ''''
+          }}'
+        icon: mdi:thermometer
+        icon_color: '{% set t = states(''sensor.badrummet_temperatur'') | float(none) %}{{ ''disabled'' if t is
+          none else ''blue'' if t < 18 else ''green'' if t < 23 else ''orange'' if t < 26 else ''red'' }}'
+        tap_action:
+          action: more-info
+          entity: sensor.badrummet_temperatur
+        hold_action:
+          action: more-info
+        grid_options:
+          columns: 6
+      - type: custom:mushroom-template-card
+        primary: Datarummet
+        secondary: '{% set t = states(''sensor.datarummet_bluetooth_living_room_temperature'') %}{{ (t | float |
+          round(1) | string | replace(''.'', '','')) ~ ''°'' if is_number(t) else ''–'' }}'
+        icon: mdi:thermometer
+        icon_color: '{% set t = states(''sensor.datarummet_bluetooth_living_room_temperature'') | float(none) %}{{
+          ''disabled'' if t is none else ''blue'' if t < 18 else ''green'' if t < 23 else ''orange'' if t < 26 else
+          ''red'' }}'
+        tap_action:
+          action: more-info
+          entity: sensor.datarummet_bluetooth_living_room_temperature
+        hold_action:
+          action: more-info
+        grid_options:
+          columns: 6
+      - type: custom:mushroom-template-card
+        primary: Tvättstugan
+        secondary: '{% set t = states(''sensor.sensor_tvattstugan_temp_fukt_temperature'') %}{{ (t | float | round(1)
+          | string | replace(''.'', '','')) ~ ''°'' if is_number(t) else ''–'' }}{{ '' · '' ~ (states(''sensor.sensor_tvattstugan_temp_fukt_humidity'')
+          | float(0) | round(0) | int) ~ '' %'' if is_number(states(''sensor.sensor_tvattstugan_temp_fukt_humidity''))
+          else '''' }}'
+        icon: mdi:thermometer
+        icon_color: '{% set t = states(''sensor.sensor_tvattstugan_temp_fukt_temperature'') | float(none) %}{{ ''disabled''
+          if t is none else ''blue'' if t < 18 else ''green'' if t < 23 else ''orange'' if t < 26 else ''red'' }}'
+        tap_action:
+          action: more-info
+          entity: sensor.sensor_tvattstugan_temp_fukt_temperature
+        hold_action:
+          action: more-info
+        grid_options:
+          columns: 6
+      - type: custom:mushroom-template-card
+        primary: Fermenteringsrummet
+        secondary: '{% set t = states(''sensor.sensor_fermenteringsrummet_temp_fukt_temperature'') %}{{ (t | float
+          | round(1) | string | replace(''.'', '','')) ~ ''°'' if is_number(t) else ''–'' }}{{ '' · '' ~ (states(''sensor.sensor_fermenteringsrummet_temp_fukt_humidity'')
+          | float(0) | round(0) | int) ~ '' %'' if is_number(states(''sensor.sensor_fermenteringsrummet_temp_fukt_humidity''))
+          else '''' }}'
+        icon: mdi:thermometer
+        icon_color: '{% set t = states(''sensor.sensor_fermenteringsrummet_temp_fukt_temperature'') | float(none)
+          %}{{ ''disabled'' if t is none else ''blue'' if t < 18 else ''green'' if t < 23 else ''orange'' if t <
+          26 else ''red'' }}'
+        tap_action:
+          action: more-info
+          entity: sensor.sensor_fermenteringsrummet_temp_fukt_temperature
+        hold_action:
+          action: more-info
+        grid_options:
+          columns: 6
+      - type: custom:mini-graph-card
+        name: Senaste dygnet
+        icon: mdi:home-thermometer
+        entities:
+        - entity: sensor.sovrummet_luftrenare_sovrummet_temperatur
+          name: Sovrummet
+          color: '#E8A33D'
+        - entity: sensor.hallen_nere_temperatur
+          name: Hallen nere
+          color: '#4FA3F7'
+        - entity: sensor.badrummet_temperatur
+          name: Badrummet
+          color: '#7BC67B'
+        - entity: sensor.datarummet_bluetooth_living_room_temperature
+          name: Datarummet
+          color: '#C792EA'
+        - entity: sensor.sensor_tvattstugan_temp_fukt_temperature
+          name: Tvättstugan
+          color: '#E8613D'
+        - entity: sensor.sensor_fermenteringsrummet_temp_fukt_temperature
+          name: Fermenteringsrummet
+          color: '#8CC8F5'
+        hours_to_show: 24
+        decimals: 1
+        line_width: 3
+        height: 120
+        hour24: true
+        animate: true
+        show:
+          fill: fade
+          points: hover
+          labels: hover
+          extrema: false
+          average: false
+          legend: true
+          state: false
+        points_per_hour: 2
+        grid_options:
+          columns: 12
   - type: grid
     cards:
     - type: custom:bubble-card
@@ -754,7 +910,8 @@ views:
         columns: 6
       state_content: '{% set n = [''light.lampor_sovrummet_tak'', ''light.sovrummet_sanglampa'', ''light.sovrummet_fonsterlampa'']
         | select(''is_state'', ''on'') | list | count %}{{ (n ~ '' tänd'' ~ (''a'' if n > 1 else '''')) if n > 0
-        else ''Släckt'' }}'
+        else ''Släckt'' }}{% set t = states(''sensor.sovrummet_luftrenare_sovrummet_temperatur'') %}{{ ('' · ''
+        ~ (t | float | round(1) | string | replace(''.'', '','')) ~ ''°'') if is_number(t) else '''' }}'
       styles: |
         .bubble-container { background: ${['light.lampor_sovrummet_tak', 'light.sovrummet_sanglampa', 'light.sovrummet_fonsterlampa'].some(e => hass.states[e]?.state === 'on') ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
         .bubble-icon-container { background-color: ${['light.lampor_sovrummet_tak', 'light.sovrummet_sanglampa', 'light.sovrummet_fonsterlampa'].some(e => hass.states[e]?.state === 'on') ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
@@ -1697,7 +1854,8 @@ views:
         columns: 6
       state_content: '{% set n = [''light.lampa_datarummet_taklampa'', ''light.lampa_datarummet_formak'', ''light.lampa_datarummet_bakom_skarmarna'']
         | select(''is_state'', ''on'') | list | count %}{{ (n ~ '' tänd'' ~ (''a'' if n > 1 else '''')) if n > 0
-        else ''Släckt'' }}'
+        else ''Släckt'' }}{% set t = states(''sensor.datarummet_bluetooth_living_room_temperature'') %}{{ ('' ·
+        '' ~ (t | float | round(1) | string | replace(''.'', '','')) ~ ''°'') if is_number(t) else '''' }}'
       styles: |
         .bubble-container { background: ${['light.lampa_datarummet_taklampa', 'light.lampa_datarummet_formak', 'light.lampa_datarummet_bakom_skarmarna'].some(e => hass.states[e]?.state === 'on') ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
         .bubble-icon-container { background-color: ${['light.lampa_datarummet_taklampa', 'light.lampa_datarummet_formak', 'light.lampa_datarummet_bakom_skarmarna'].some(e => hass.states[e]?.state === 'on') ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
@@ -1733,7 +1891,9 @@ views:
       grid_options:
         columns: 6
       state_content: '{% set n = [''light.lampor_hallen_nere_tak''] | select(''is_state'', ''on'') | list | count
-        %}{{ (n ~ '' tänd'' ~ (''a'' if n > 1 else '''')) if n > 0 else ''Släckt'' }}'
+        %}{{ (n ~ '' tänd'' ~ (''a'' if n > 1 else '''')) if n > 0 else ''Släckt'' }}{% set t = states(''sensor.hallen_nere_temperatur'')
+        %}{{ ('' · '' ~ (t | float | round(1) | string | replace(''.'', '','')) ~ ''°'') if is_number(t) else ''''
+        }}'
       styles: |
         .bubble-container { background: ${['light.lampor_hallen_nere_tak'].some(e => hass.states[e]?.state === 'on') ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
         .bubble-icon-container { background-color: ${['light.lampor_hallen_nere_tak'].some(e => hass.states[e]?.state === 'on') ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
@@ -1769,7 +1929,9 @@ views:
       grid_options:
         columns: 6
       state_content: '{% set n = [''light.lampa_tvattstugan_taklampa''] | select(''is_state'', ''on'') | list |
-        count %}{{ (n ~ '' tänd'' ~ (''a'' if n > 1 else '''')) if n > 0 else ''Släckt'' }}'
+        count %}{{ (n ~ '' tänd'' ~ (''a'' if n > 1 else '''')) if n > 0 else ''Släckt'' }}{% set t = states(''sensor.sensor_tvattstugan_temp_fukt_temperature'')
+        %}{{ ('' · '' ~ (t | float | round(1) | string | replace(''.'', '','')) ~ ''°'') if is_number(t) else ''''
+        }}'
       styles: |
         .bubble-container { background: ${['light.lampa_tvattstugan_taklampa'].some(e => hass.states[e]?.state === 'on') ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
         .bubble-icon-container { background-color: ${['light.lampa_tvattstugan_taklampa'].some(e => hass.states[e]?.state === 'on') ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
@@ -1802,6 +1964,21 @@ views:
       button_type: name
       slide_to_close: header
       cards:
+      - type: custom:mushroom-chips-card
+        alignment: center
+        chips:
+        - type: template
+          entity: sensor.datarummet_bluetooth_living_room_temperature
+          icon: mdi:thermometer
+          icon_color: '{% set t = states(''sensor.datarummet_bluetooth_living_room_temperature'') | float(none)
+            %}{{ ''disabled'' if t is none else ''blue'' if t < 18 else ''green'' if t < 23 else ''orange'' if t
+            < 26 else ''red'' }}'
+          content: '{% set t = states(''sensor.datarummet_bluetooth_living_room_temperature'') %}{{ (t | float |
+            round(1) | string | replace(''.'', '','')) ~ ''°'' if is_number(t) else ''–'' }}'
+          tap_action:
+            action: more-info
+        grid_options:
+          columns: 12
       - type: custom:bubble-card
         card_type: separator
         name: Scener
@@ -1947,6 +2124,27 @@ views:
       button_type: name
       slide_to_close: header
       cards:
+      - type: custom:mushroom-chips-card
+        alignment: center
+        chips:
+        - type: template
+          entity: sensor.hallen_nere_temperatur
+          icon: mdi:thermometer
+          icon_color: '{% set t = states(''sensor.hallen_nere_temperatur'') | float(none) %}{{ ''disabled'' if t
+            is none else ''blue'' if t < 18 else ''green'' if t < 23 else ''orange'' if t < 26 else ''red'' }}'
+          content: '{% set t = states(''sensor.hallen_nere_temperatur'') %}{{ (t | float | round(1) | string | replace(''.'',
+            '','')) ~ ''°'' if is_number(t) else ''–'' }}'
+          tap_action:
+            action: more-info
+        - type: template
+          entity: sensor.hallen_nere_luftfuktighet
+          icon: mdi:water-percent
+          icon_color: blue
+          content: '{{ states(''sensor.hallen_nere_luftfuktighet'') | float(0) | round(0) | int }} %'
+          tap_action:
+            action: more-info
+        grid_options:
+          columns: 12
       - type: custom:bubble-card
         card_type: separator
         name: Scener
@@ -2059,6 +2257,28 @@ views:
       button_type: name
       slide_to_close: header
       cards:
+      - type: custom:mushroom-chips-card
+        alignment: center
+        chips:
+        - type: template
+          entity: sensor.sensor_tvattstugan_temp_fukt_temperature
+          icon: mdi:thermometer
+          icon_color: '{% set t = states(''sensor.sensor_tvattstugan_temp_fukt_temperature'') | float(none) %}{{
+            ''disabled'' if t is none else ''blue'' if t < 18 else ''green'' if t < 23 else ''orange'' if t < 26
+            else ''red'' }}'
+          content: '{% set t = states(''sensor.sensor_tvattstugan_temp_fukt_temperature'') %}{{ (t | float | round(1)
+            | string | replace(''.'', '','')) ~ ''°'' if is_number(t) else ''–'' }}'
+          tap_action:
+            action: more-info
+        - type: template
+          entity: sensor.sensor_tvattstugan_temp_fukt_humidity
+          icon: mdi:water-percent
+          icon_color: blue
+          content: '{{ states(''sensor.sensor_tvattstugan_temp_fukt_humidity'') | float(0) | round(0) | int }} %'
+          tap_action:
+            action: more-info
+        grid_options:
+          columns: 12
       - type: custom:bubble-card
         card_type: separator
         name: Lampor
@@ -2126,6 +2346,33 @@ views:
       button_type: name
       slide_to_close: header
       cards:
+      - type: custom:bubble-card
+        card_type: separator
+        name: Fermenteringsrummet
+        icon: mdi:thermometer
+      - type: custom:mushroom-chips-card
+        alignment: center
+        chips:
+        - type: template
+          entity: sensor.sensor_fermenteringsrummet_temp_fukt_temperature
+          icon: mdi:thermometer
+          icon_color: '{% set t = states(''sensor.sensor_fermenteringsrummet_temp_fukt_temperature'') | float(none)
+            %}{{ ''disabled'' if t is none else ''blue'' if t < 18 else ''green'' if t < 23 else ''orange'' if t
+            < 26 else ''red'' }}'
+          content: '{% set t = states(''sensor.sensor_fermenteringsrummet_temp_fukt_temperature'') %}{{ (t | float
+            | round(1) | string | replace(''.'', '','')) ~ ''°'' if is_number(t) else ''–'' }}'
+          tap_action:
+            action: more-info
+        - type: template
+          entity: sensor.sensor_fermenteringsrummet_temp_fukt_humidity
+          icon: mdi:water-percent
+          icon_color: blue
+          content: '{{ states(''sensor.sensor_fermenteringsrummet_temp_fukt_humidity'') | float(0) | round(0) |
+            int }} %'
+          tap_action:
+            action: more-info
+        grid_options:
+          columns: 12
       - type: custom:bubble-card
         card_type: separator
         name: Lampor
