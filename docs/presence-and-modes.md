@@ -166,8 +166,8 @@ only while `huset_ar_besatt` is on and Tyst läge is off:
 
 | When | Does |
 |---|---|
-| Kväll, someone enters, bed lamp and ceiling off, and no active scene in the room other than *Kvällsläge (tomt)* ([active scene sensor](dashboards.md#active-scene-sensor)) | `scene.kvallsmys` (2 s fade) |
-| No presence for 1 min, any Hemläge, whoever turned the lamps on | bed lamp and ceiling off; the window lamp stays as *Kvällsbelysning* set it |
+| Kväll, someone enters, bed lamp and ceiling off, and no active scene in the room other than *Kvällsläge (tomt)* ([active scene sensor](dashboards.md#active-scene-sensor)) | `scene.kvallsmys`: bed lamp and window lamp 70 % (no fade) |
+| No presence for 1 min, any Hemläge, whoever turned the lamps on | Kväll with the window lamp on: `scene.sovrummet_kvallslage_tomt` (bed lamp and ceiling off, window lamp 50 % as in *Kvällsbelysning*). Otherwise: bed lamp and ceiling off, window lamp untouched |
 | `hemmalage` becomes Natt | `scene.sovrummet_godnatt` (all off, curtain closed) |
 | Morning or daytime, someone enters; Hemläge changes while someone is there | nothing |
 
@@ -180,9 +180,10 @@ only while `huset_ar_besatt` is on and Tyst läge is off:
   on again).
 - **No morning scene:** presence can't tell asleep from awake, so *Godmorgon* stays manual
   (dashboard, remote).
-- **The window lamp belongs to *Kvällsbelysning*:** this automation only turns it on as part of
-  *Kvällsmys* and never sets it back to 20 % (*Kvällsläge (tomt)*); the scene is still on the
-  dashboard.
+- **The window lamp follows *Kvällsbelysning*:** *Kvällsmys* raises it to 70 % while someone is
+  in the room; when the room empties in Kväll, *Kvällsläge (tomt)* puts it back to 50 %, the same
+  level as `scene.kvallsbelysning_inne` (keep the two equal). A window lamp switched off by hand
+  stays off.
 - Stores 20 traces.
 
 ### Scene labels
