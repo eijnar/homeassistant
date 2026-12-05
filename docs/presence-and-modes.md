@@ -36,7 +36,7 @@ as home. Never give a service account a device tracker.
 | *Lämna hemmet* | `huset_ar_besatt` on → off for 10 s → lock the front door; run `script.lampor` once there's no indoor activity (see below) |
 | *Komma hem* | `huset_ar_besatt` off → on while `sun.sun` is below the horizon → turn on `light.lampor_altanen_overhang` (transition 5 s). The hallway is left to the welcome lights. |
 | *Sovrum - Närvarostyrd scen* | condition `huset_ar_besatt` on |
-| [Hallway welcome lights](blueprints/hallway_welcome_lights.md) | arrival = `huset_ar_besatt` off → on; sunset scene only if on |
+| [Hallway welcome lights](blueprints/hallway_welcome_lights.md) | arrival = `huset_ar_besatt` off → on, or the front door unlocked/opened while it is off (or turned on < 5 min ago); sunset scene only if on |
 
 ## Indoor activity (safety net)
 
