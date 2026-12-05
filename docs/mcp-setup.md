@@ -37,9 +37,18 @@ Requires HA **2026.12** or later.
    `https://<your-ha-host>/api/webhook/mcp_<id>`. Not the `/api/mcp` URL under
    *Settings → System → AI*: that is HA's built-in MCP server (see [below](#built-in-mcp-server-not-used)).
 
-The integration also offers an optional **HA-MCP File & YAML Tools** entry (*Add entry*), for
-editing files and YAML-only integrations. This setup doesn't use it, so ha-mcp's warning that it's
-not set up can be ignored. Don't add a second **HA-MCP Server** entry: that starts a second server.
+6. **File & YAML Tools** (added 5 Dec 2026): *Settings → Devices & services → HA-MCP → Add entry →
+   HA-MCP File & YAML Tools*. Tick the **LLM API** option for the file tools, then reload the
+   *HA-MCP Server* entry and reconnect in Claude Code (`/mcp` → `ha-mcp` → Reconnect). Claude then
+   has `ha_read_file`, `ha_list_files`, `ha_write_file`, `ha_delete_file`, `ha_config_get_yaml`
+   and `ha_config_set_yaml`. Used for theme files (`themes/`); every write still needs your OK
+   (see [CLAUDE.md](../CLAUDE.md)).
+   - Writes are limited to `www/`, `themes/`, `custom_templates/` and `dashboards/`, plus an
+     allowlist of top-level keys in `configuration.yaml` and packages.
+   - ha-mcp never writes `homeassistant:`, `http:`, `frontend:` or `lovelace:`: edit those by
+     hand (File editor app).
+
+Don't add a second **HA-MCP Server** entry: that starts a second server.
 
 ## 2. Add the server to Claude Code
 
@@ -104,7 +113,9 @@ claude mcp add --transport http ha-mcp https://<your-ha-host>/api/webhook/mcp_<i
 | Sign-in fails with the service account | It's local-only: sign in with your own admin account. |
 | `✔ Connected` but no `mcp__ha-mcp__*` tools | Restart Claude Code. |
 | Writes refused | **Read Only Mode** is on, or **Access** is off, on the *HA-MCP Server* device. |
-| Warning: "File & YAML Tools entry is not set up" | Optional entry, not used here. Ignore it. |
+| Warning: "File & YAML Tools entry is not set up" | Add the entry, see step 6. |
+| File tools (`ha_read_file`, `ha_write_file`, …) missing after adding the entry | Tick **LLM API** for the file tools in the entry, reload the *HA-MCP Server* entry, then `/mcp` → `ha-mcp` → Reconnect. A reconnect before the reload keeps the old tool list. |
+| `ha_call_service` refuses `ha_mcp_tools.*` | Intended: use the file tools above instead. |
 
 ## Built-in MCP server (not used)
 
