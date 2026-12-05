@@ -361,6 +361,45 @@ are documented with the blueprint or automation that uses them. The old `door_ac
 helpers (`input_number.day_brightness`, `night_brightness`, `door_open_timeout`,
 `presence_timeout`) and `timer.hallen_nere_manuell_paus` were deleted on 5 Dec 2026.
 
+## Device health
+
+Automation *System - Daglig enhetskontroll* (`automation.system_daglig_enhetskontroll`) checks
+the devices every day at **18:00**. If it finds anything, it creates an HA notification
+("Enhetskontroll", `notification_id: enhetskontroll`, the bell in the sidebar) and pushes the same
+text to the phones that are home (the same lookup as the
+[appliance notifications](dashboards.md#appliance-notifications)). If all is well it sends nothing
+and clears the previous day's notification.
+
+| Line | Finds | Source |
+|---|---|---|
+| Offline | battery devices whose battery sensor is `unavailable` | Zigbee2MQTT's availability marks a battery device offline after about 25 h without contact; no list, new devices are covered |
+| Lågt batteri | battery sensors below 20 %, and battery binary sensors that are on | every `device_class: battery` entity, except phones and computers (`mobile_app`) |
+| Ingen rörelse | motion sensors without motion for longer than their limit | `sensor.senaste_rorelse`, below |
+
+**Why not "last reported":** every HA or Zigbee2MQTT restart rewrites all states, so
+`last_reported` / `last_changed` look fresh after each restart (both restarted twice on
+5 Dec 2026). A sensor that still talks to Z2M but no longer detects anything (Toaletten nere,
+Dec 2026) is only caught by the motion check.
+
+**`sensor.senaste_rorelse`** (*Senaste rörelse*) is a trigger-based template sensor in
+`configuration.yaml` (under `template:`). It fires when a listed motion sensor goes `off` → `on`.
+State: the time of the last motion anywhere. Attributes: `sensors` (`{entity_id: time}`) and
+`started` (when it first fired; a sensor that has never fired counts from then). Trigger-based
+template sensors keep their state across restarts.
+
+Limits (`max_hours` in the automation):
+
+| Motion sensor | Limit |
+|---|---|
+| Toaletten nere PIR, Hallen nere trappen / gillestugan PIRs, Sovrummet FP2 | 48 h |
+| Tvättstugan mmWave (`binary_sensor.presence_sensor_1_presence`) | 96 h |
+| MYGGSPRAY (`binary_sensor.myggspray_wrlss_mtn_sensor_belaggning`), Pannrummet PIR | 7 days |
+| Serverrummet PIR | 14 days |
+
+- **A new motion sensor goes in two places:** the trigger list of `sensor.senaste_rorelse` and
+  `max_hours` in the automation.
+- An offline motion sensor is listed under *Offline*, not *Ingen rörelse*.
+
 ## Known issues and planned steps
 
 Changes are made one step at a time. This page is updated as each is done.

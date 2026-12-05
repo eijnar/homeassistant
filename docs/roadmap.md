@@ -15,17 +15,7 @@ Still to do: a "Tvätten är klar" / "Disken är klar" tile on the Hem dashboard
 and cleared when the machine is emptied or after a few hours (needs a helper per appliance). It
 also covers runs that end while no phone is home, which get no notification.
 
-### 2. Warn about silent devices and low batteries
-
-The Toaletten nere PIR stopped reporting on 2 Dec 2026 and nobody noticed for three days; the
-Serverrummet PIR went offline the same day. Nothing in HA warns about this today.
-
-- A daily check (e.g. 09:00) that lists battery devices that haven't reported for more than
-  24 h, or report below ~20 %, and sends the list to a phone (or a dashboard card).
-- Zigbee2MQTT replays the last battery value after a restart, so "last reported" matters more
-  than the percentage. Z2M's *last seen* (or its availability feature) is the reliable source.
-
-### 3. Fix devices that are unavailable
+### 2. Fix devices that are unavailable
 
 77 entities were unavailable on 5 Dec 2026. Real faults among them:
 
@@ -41,7 +31,7 @@ Serverrummet PIR went offline the same day. Nothing in HA warns about this today
 The rest is clutter: iPhone and MacBook app sensors, and Powercalc entities for lamps that no
 longer exist. Hide or remove them so lists and searches stay readable.
 
-### 4. Bedroom bedside button
+### 3. Bedroom bedside button
 
 Check whether *knapp-sovrummet-nattduksbord* is bound directly to the ceiling in Zigbee2MQTT,
 like the door button was. If so, unbind it and handle it in HA
@@ -70,6 +60,8 @@ Each needs an OK (and the backup question) before deleting in HA:
 
 ## Done
 
+- 5 Dec 2026: daily device check at 18:00 (offline devices, low batteries, motion sensors without
+  motion), [presence-and-modes.md](presence-and-modes.md#device-health).
 - 5 Dec 2026: washer and dishwasher "done" notifications to the phones that are home
   ([dashboards.md](dashboards.md#appliance-notifications)).
 - 5 Dec 2026: bedroom presence automation on the re-paired FP2, ceiling button through HA,
