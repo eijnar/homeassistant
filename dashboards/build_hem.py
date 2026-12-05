@@ -319,6 +319,27 @@ def popup(hash_, name, icon, cards, sub_buttons=None):
     return p
 
 
+# Indoor temperature colours for graphs, same scale as temp_color(): blue, green, orange, red
+INDOOR_TEMP_COLORS = [
+    {"value": -50, "color": "#4FA3F7"},
+    {"value": 18, "color": "#7BC67B"},
+    {"value": 23, "color": "#E8A33D"},
+    {"value": 26, "color": "#E8613D"},
+]
+
+
+def climate_graph(name):
+    """24 h temperature (coloured by INDOOR_TEMP_COLORS) and humidity on a second axis."""
+    t, h = CLIMATE[name]
+    lines = [{"entity": t, "name": "Temperatur"}]
+    if h:
+        lines.append({"entity": h, "name": "Luftfuktighet", "color": "#4FA3F7",
+                      "y_axis": "secondary", "show_fill": False})
+    return graph("Senaste dygnet", "mdi:home-thermometer", lines, 24, 1,
+                 show={"labels_secondary": "hover"}, points_per_hour=2,
+                 color_thresholds=INDOOR_TEMP_COLORS)
+
+
 def climate_chips(names):
     """Temperature and humidity chips; the room name is added when the pop-up isn't that room."""
     chips = []
@@ -343,6 +364,7 @@ def room_popup(room):
         if name != room["name"]:
             cards.append(separator(name, "mdi:thermometer"))
         cards.append(climate_chips([name]))
+        cards.append(climate_graph(name))
     if room["scenes"]:
         cards.append(separator("Scener", "mdi:palette-outline"))
         cards += [name_button(s["name"], s["icon"], scene_action(s["entity"]), columns=6)
@@ -491,6 +513,7 @@ def purifier_cards():
               points_per_hour=4,
               color_thresholds=[{"value": 600, "color": "#7BC67B"}, {"value": 900, "color": "#E8A33D"},
                                 {"value": 1200, "color": "#E8613D"}]),
+        climate_graph("Sovrummet"),
     ]
 
 

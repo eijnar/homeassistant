@@ -59,7 +59,8 @@ It sits next to the older dashboards, which are left untouched.
   - **Släck** in the header turns off all the room's lamps.
   - **Climate chips** (temperature, coloured like the *Inomhus* tiles, and humidity) at the top
     in Hallen nere, Tvättstugan, Datarummet, and Övriga rum (for Fermenteringsrummet, under its
-    own heading). Sovrummet has them under *Luft*.
+    own heading). Sovrummet has them under *Luft*. Under the chips, a 24 h chart: temperature
+    (coloured by the same scale) and humidity on a second axis (Sovrummet: under the eCO2 chart).
   - **Scener**: one button per scene in the room.
   - **Lampor**: one slider per lamp. Tap to toggle; hold or drag sideways to dim. Only the header
     closes the sheet with a swipe, so dragging a slider doesn't close it.
@@ -107,7 +108,7 @@ It sits next to the older dashboards, which are left untouched.
   "20,0° · 42 %", icon blue below 18°, green below 23°, orange below 26°, red above; tap for the
   sensor's history. Under them, a 24 h graph with one line per room. Badrummet has no room tile
   (no dashboard lamps), so this is where it shows.
-- **Charts** (the two temperature graphs, the Inomhus graph and Sovrummet's eCO2 graph) share one look, set by
+- **Charts** (the two temperature graphs, the Inomhus graph, the room climate graphs and Sovrummet's eCO2 graph) share one look, set by
   `graph()` and `GRAPH_SHOW` in `build_hem.py`: 3 px smooth line with a faded fill, height 120,
   points and axis labels on hover, high/low/average under the graph, 24-hour clock, reveal
   animation. Only the data differs: colours (temperature or eCO2 thresholds, or one colour per
