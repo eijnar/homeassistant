@@ -64,6 +64,12 @@ def temp_color(entity):
             "else 'orange' if t < 26 else 'red' }}")
 
 
+# Front door: lock (no "open" feature), door contact, lock battery
+LOCK = "lock.huvudentre"
+DOOR = "binary_sensor.huvudentre_dorr"          # on = open
+LOCK_BATTERY = "sensor.huvudentre_batteri"      # %
+LOCK_BATTERY_LOW = 15
+
 # Appliances
 POWER = "sensor.tibber_pulse_sjugardsvagen_10_effekt"            # whole house, W
 # Tibber Pulse, whole house. Day values restart at midnight, hour values every hour.
@@ -154,7 +160,7 @@ FLOORS = [
             S("scene.sovrummet_kvallsmys", "Säxxy tajm", "mdi:heart"),
             S("scene.sovrummet_kvallslage_tomt", "Kväll (tomt)", "mdi:bed-empty"),
             S("scene.sovrummet_godnatt", "Godnatt", "mdi:weather-night"),
-        ], extras=lambda: [*purifier_cards(), *curtain_cards("cover.gardin_sovrummet_fonstret"),
+        ], extras=lambda: [*curtain_cards("cover.gardin_sovrummet_fonstret"), *purifier_cards(),
                            *media_cards("media_player.sovrummet")]),
         dict(hash="hallen-uppe", name="Hallen uppe", icon="mdi:door", lights=[
             L("light.hallen_uppe_taklampor", "Taklampor", "mdi:ceiling-light-multiple"),
@@ -560,17 +566,53 @@ def lamp_tile():
     return card
 
 
+def lock_tiles():
+    """Front door, half width. One card per lock state, so tap does the right thing:
+    locked -> unlock (asks first), unlocked -> lock, anything else (jammed, locking...) -> dialog."""
+    door = (f"{{{{ ' · öppen' if is_state('{DOOR}', 'on') else ' · stängd' "
+            f"if is_state('{DOOR}', 'off') else '' }}}}")
+    door_color = f"{{{{ 'red' if is_state('{DOOR}', 'on') else '%s' }}}}"
+    lock_action = lambda svc: action(f"lock.{svc}", {"entity_id": LOCK})
+    unlock = lock_action("unlock")
+    unlock["confirmation"] = {"text": "Lås upp ytterdörren?"}
+    states = [
+        ("locked", "Låst" + door, "mdi:lock", door_color % "green", unlock),
+        ("unlocked", "Olåst" + door, "mdi:lock-open-variant", door_color % "orange",
+         lock_action("lock")),
+    ]
+    cards = []
+    for state, text, icon, color, tap in states:
+        card = template_tile("Ytterdörren", text, icon, color, tap, columns=6,
+                             visibility=[{"condition": "state", "entity": LOCK, "state": state}])
+        card["hold_action"] = {"action": "more-info", "entity": LOCK}
+        cards.append(card)
+    other = template_tile("Ytterdörren",
+                          f"{{{{ {{'jammed': 'Fastnat', 'locking': 'Låser…', 'unlocking': 'Låser upp…', "
+                          f"'open': 'Öppen', 'opening': 'Öppnar…'}}.get(states('{LOCK}'), 'Ej tillgänglig') }}}}",
+                          "mdi:lock-alert", "red", {"action": "more-info", "entity": LOCK}, columns=6,
+                          visibility=[{"condition": "state", "entity": LOCK,
+                                       "state_not": ["locked", "unlocked"]}])
+    other["hold_action"] = {"action": "more-info", "entity": LOCK}
+    return cards + [other]
+
+
 def status_tiles():
-    """Start page 'Status': house power, plus tiles that only show when they matter."""
+    """Start page 'Status': front door and house power, plus tiles that only show when they matter."""
     kw = f"{{{{ (states('{POWER}') | float(0) / 1000) | round(1) | string | replace('.', ',') }}}} kW"
     power = template_tile(kw, "Effekt just nu", "mdi:flash", "amber", nav("energi"), columns=6)
     power["hold_action"] = {"action": "more-info", "entity": POWER}
-    tiles = [power]
+    tiles = [*lock_tiles(), power]
     for m in (WASHER, DISHWASHER):
         tiles.append(template_tile(f"{m['name']} kör", running_text(m), m["icon"], "amber",
                                    nav(m["hash"]), columns=6,
                                    visibility=[{"condition": "state", "entity": m["running"],
                                                 "state": "on"}]))
+    tiles.append(template_tile("Byt batteri",
+                               f"Låset · {{{{ states('{LOCK_BATTERY}') }}}} %",
+                               "mdi:battery-alert-variant-outline", "red",
+                               {"action": "more-info", "entity": LOCK_BATTERY}, columns=6,
+                               visibility=[{"condition": "numeric_state", "entity": LOCK_BATTERY,
+                                            "below": LOCK_BATTERY_LOW}]))
     tiles.append(template_tile("Byt filter", "Luftrenaren i sovrummet", "mdi:air-filter", "red",
                                nav("sovrummet"), columns=6,
                                visibility=[{"condition": "numeric_state", "entity": PURIFIER_FILTER,
@@ -607,13 +649,9 @@ def lit_sensor_template():
 
 
 def header_cards():
+    # Lamps first (most used), then the chips. No greeting: it only took space.
     return [
-        {
-            "type": "custom:mushroom-title-card",
-            "title": ("{% set h = now().hour %}"
-                      "{% if 5 <= h < 10 %}God morgon{% elif 10 <= h < 18 %}God dag"
-                      "{% elif 18 <= h < 23 %}God kväll{% else %}God natt{% endif %}, {{ user }}"),
-        },
+        lamp_tile(),
         {
             "type": "custom:mushroom-chips-card",
             "alignment": "center",
@@ -664,7 +702,6 @@ def header_cards():
                 },
             ],
         },
-        lamp_tile(),
         *status_tiles(),
         separator("Huset", "mdi:home-lightbulb-outline"),
         *[name_button(a["name"], a["icon"], a["action"], columns=4, extra=ICON_ONLY)

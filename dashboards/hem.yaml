@@ -9,9 +9,39 @@ views:
   sections:
   - type: grid
     cards:
-    - type: custom:mushroom-title-card
-      title: '{% set h = now().hour %}{% if 5 <= h < 10 %}God morgon{% elif 10 <= h < 18 %}God dag{% elif 18 <=
-        h < 23 %}God kväll{% else %}God natt{% endif %}, {{ user }}'
+    - type: custom:bubble-card
+      card_type: button
+      button_type: name
+      name: Lampor
+      icon: mdi:lightbulb-group
+      tap_action: &id001
+        action: navigate
+        navigation_path: '#tanda'
+      button_action:
+        tap_action: *id001
+      grid_options:
+        columns: 12
+      state_content: '{% set n = states(''sensor.tanda_lampor'') | int(0) %}{{ ''Inga tända'' if n == 0 else n ~
+        ('' tänd'' if n == 1 else '' tända'') }}'
+      styles: |
+        .bubble-container { background: ${(parseInt(hass.states['sensor.tanda_lampor']?.state) > 0) ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
+        .bubble-icon-container { background-color: ${(parseInt(hass.states['sensor.tanda_lampor']?.state) > 0) ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
+        .bubble-icon { color: ${(parseInt(hass.states['sensor.tanda_lampor']?.state) > 0) ? '#E8A33D' : ''} !important; }
+      sub_button:
+        main:
+        - name: Släck allt
+          icon: mdi:lightbulb-group-off-outline
+          tap_action: &id004
+            action: perform-action
+            perform_action: script.turn_on
+            target:
+              entity_id: script.lampor
+            confirmation:
+              text: Släcka alla lampor utom nattbelysning, Auto-lampor och gästrum?
+          visibility:
+          - condition: numeric_state
+            entity: sensor.tanda_lampor
+            above: 0
     - type: custom:mushroom-chips-card
       alignment: center
       chips:
@@ -59,39 +89,68 @@ views:
           action: toggle
         hold_action:
           action: more-info
-    - type: custom:bubble-card
-      card_type: button
-      button_type: name
-      name: Lampor
-      icon: mdi:lightbulb-group
-      tap_action: &id001
-        action: navigate
-        navigation_path: '#tanda'
-      button_action:
-        tap_action: *id001
+    - type: custom:mushroom-template-card
+      primary: Ytterdörren
+      secondary: Låst{{ ' · öppen' if is_state('binary_sensor.huvudentre_dorr', 'on') else ' · stängd' if is_state('binary_sensor.huvudentre_dorr',
+        'off') else '' }}
+      icon: mdi:lock
+      icon_color: '{{ ''red'' if is_state(''binary_sensor.huvudentre_dorr'', ''on'') else ''green'' }}'
+      tap_action:
+        action: perform-action
+        perform_action: lock.unlock
+        target:
+          entity_id: lock.huvudentre
+        confirmation:
+          text: Lås upp ytterdörren?
+      hold_action:
+        action: more-info
+        entity: lock.huvudentre
       grid_options:
-        columns: 12
-      state_content: '{% set n = states(''sensor.tanda_lampor'') | int(0) %}{{ ''Inga tända'' if n == 0 else n ~
-        ('' tänd'' if n == 1 else '' tända'') }}'
-      styles: |
-        .bubble-container { background: ${(parseInt(hass.states['sensor.tanda_lampor']?.state) > 0) ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
-        .bubble-icon-container { background-color: ${(parseInt(hass.states['sensor.tanda_lampor']?.state) > 0) ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
-        .bubble-icon { color: ${(parseInt(hass.states['sensor.tanda_lampor']?.state) > 0) ? '#E8A33D' : ''} !important; }
-      sub_button:
-        main:
-        - name: Släck allt
-          icon: mdi:lightbulb-group-off-outline
-          tap_action: &id004
-            action: perform-action
-            perform_action: script.turn_on
-            target:
-              entity_id: script.lampor
-            confirmation:
-              text: Släcka alla lampor utom nattbelysning, Auto-lampor och gästrum?
-          visibility:
-          - condition: numeric_state
-            entity: sensor.tanda_lampor
-            above: 0
+        columns: 6
+      visibility:
+      - condition: state
+        entity: lock.huvudentre
+        state: locked
+    - type: custom:mushroom-template-card
+      primary: Ytterdörren
+      secondary: Olåst{{ ' · öppen' if is_state('binary_sensor.huvudentre_dorr', 'on') else ' · stängd' if is_state('binary_sensor.huvudentre_dorr',
+        'off') else '' }}
+      icon: mdi:lock-open-variant
+      icon_color: '{{ ''red'' if is_state(''binary_sensor.huvudentre_dorr'', ''on'') else ''orange'' }}'
+      tap_action:
+        action: perform-action
+        perform_action: lock.lock
+        target:
+          entity_id: lock.huvudentre
+      hold_action:
+        action: more-info
+        entity: lock.huvudentre
+      grid_options:
+        columns: 6
+      visibility:
+      - condition: state
+        entity: lock.huvudentre
+        state: unlocked
+    - type: custom:mushroom-template-card
+      primary: Ytterdörren
+      secondary: '{{ {''jammed'': ''Fastnat'', ''locking'': ''Låser…'', ''unlocking'': ''Låser upp…'', ''open'':
+        ''Öppen'', ''opening'': ''Öppnar…''}.get(states(''lock.huvudentre''), ''Ej tillgänglig'') }}'
+      icon: mdi:lock-alert
+      icon_color: red
+      tap_action:
+        action: more-info
+        entity: lock.huvudentre
+      hold_action:
+        action: more-info
+        entity: lock.huvudentre
+      grid_options:
+        columns: 6
+      visibility:
+      - condition: state
+        entity: lock.huvudentre
+        state_not:
+        - locked
+        - unlocked
     - type: custom:mushroom-template-card
       primary: '{{ (states(''sensor.tibber_pulse_sjugardsvagen_10_effekt'') | float(0) / 1000) | round(1) | string
         | replace(''.'', '','') }} kW'
@@ -143,6 +202,22 @@ views:
       - condition: state
         entity: binary_sensor.koket_diskmaskinen_kor
         state: 'on'
+    - type: custom:mushroom-template-card
+      primary: Byt batteri
+      secondary: Låset · {{ states('sensor.huvudentre_batteri') }} %
+      icon: mdi:battery-alert-variant-outline
+      icon_color: red
+      tap_action:
+        action: more-info
+        entity: sensor.huvudentre_batteri
+      hold_action:
+        action: more-info
+      grid_options:
+        columns: 6
+      visibility:
+      - condition: numeric_state
+        entity: sensor.huvudentre_batteri
+        below: 15
     - type: custom:mushroom-template-card
       primary: Byt filter
       secondary: Luftrenaren i sovrummet
@@ -1542,6 +1617,18 @@ views:
           columns: 12
       - type: custom:bubble-card
         card_type: separator
+        name: Gardin
+        icon: mdi:curtains
+      - type: custom:bubble-card
+        card_type: cover
+        entity: cover.gardin_sovrummet_fonstret
+        name: Gardin
+        icon_open: mdi:curtains
+        icon_close: mdi:curtains-closed
+        grid_options:
+          columns: 12
+      - type: custom:bubble-card
+        card_type: separator
         name: Luft
         icon: mdi:air-purifier
       - type: custom:mushroom-template-card
@@ -1828,18 +1915,6 @@ views:
           color: '#E8A33D'
         - value: 26
           color: '#E8613D'
-        grid_options:
-          columns: 12
-      - type: custom:bubble-card
-        card_type: separator
-        name: Gardin
-        icon: mdi:curtains
-      - type: custom:bubble-card
-        card_type: cover
-        entity: cover.gardin_sovrummet_fonstret
-        name: Gardin
-        icon_open: mdi:curtains
-        icon_close: mdi:curtains-closed
         grid_options:
           columns: 12
       - type: custom:bubble-card
