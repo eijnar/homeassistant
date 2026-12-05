@@ -58,10 +58,6 @@ It sits next to the older dashboards, which are left untouched.
 - **Room pop-up** (a Bubble Card pop-up, a sheet from the bottom on the phone, a dialog on the
   computer):
   - **Släck** in the header turns off all the room's lamps.
-  - **Climate chips** (temperature, coloured like the *Inomhus* tiles, and humidity) at the top
-    in Hallen nere, Tvättstugan, Datarummet, and Övriga rum (for Fermenteringsrummet, under its
-    own heading). Sovrummet has them under *Luft*. Under the chips, a 24 h chart: temperature
-    (coloured by the same scale) and humidity on a second axis (Sovrummet: under the eCO2 chart).
   - **Scener**: one button per scene in the room.
   - **Lampor**: one slider per lamp. Tap to toggle; hold or drag sideways to dim. Only the header
     closes the sheet with a swipe, so dragging a slider doesn't close it.
@@ -90,6 +86,11 @@ It sits next to the older dashboards, which are left untouched.
     The washing machine and dishwasher show "Kör · 42 min · 1 950 W" or "Av"; tap for the power
     history. They have **no on/off button** on purpose: their smart plugs cut the power, so a
     stray tap would stop a running program.
+  - **Klimat**, last, below the lamps and appliances (lamps matter most): temperature chip
+    (coloured like the *Inomhus* tiles), humidity chip and a 24 h chart with temperature
+    (same scale) and humidity on a second axis. In Hallen nere, Tvättstugan, Datarummet, and
+    Övriga rum (headed *Fermenteringsrummet*). Sovrummet has these under *Luft*, below the eCO2
+    chart.
 - **Övriga rum** collects the small rooms with one lamp each (Garderoben, Toaletten nere,
   Pannrummet, Fermenteringsrummet, Serverrummet). **Tvättstugan** has its own tile for its
   appliances. **Ute** holds the outdoor lamps and
