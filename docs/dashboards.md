@@ -17,10 +17,12 @@ It sits next to the older dashboards, which are left untouched.
 
 ### Hem (start page)
 
-- **Greeting** ("God kväll, <namn>") and three chips:
+- **Greeting** ("God kväll, <namn>") and four chips:
   - **Outdoor temperature** (`sensor.sensor_outdoor_temp_temperature_2`, e.g. "-4,1 °C"; blue below
     0 °C, amber below 20 °C, red above): tap to open the *Utetemperatur* pop-up, hold for HA's
     history.
+  - **Indoor temperature** (`sensor.innetemperatur`, e.g. "20,2°", [below](#indoor-temperature)):
+    tap to open the *Inomhus* pop-up, hold for its history.
   - **Hemmaläge** (Morgon/Dag/Kväll/Natt, with its own icon and colour): tap to change it.
   - **Nattläge på/av**: tap to toggle `input_boolean.nattlage`.
 - **Lampor**: a full-width tile, "Inga tända" or "3 tända" (from the `sensor.tanda_lampor` helper,
@@ -49,11 +51,15 @@ It sits next to the older dashboards, which are left untouched.
   | Släck allt | `script.lampor` after a confirmation: everything off except the night lights, Auto lamps and guest rooms (see [All off](presence-and-modes.md#all-off-scriptlampor)) |
 
 - **One tile per room**, grouped by floor (Markplan, Suteräng, Ute). The tile shows "Släckt" or
-  "2 tända"; while any of its lamps is on, the tile gets an amber glow and its icon turns amber.
-  Tap it to open the room.
+  "2 tända", plus the room temperature where there is a sensor ("Släckt · 20,0°"; Sovrummet,
+  Hallen nere, Tvättstugan, and Datarummet when its sensor is online). While any of its lamps is
+  on, the tile gets an amber glow and its icon turns amber. Tap it to open the room.
 - **Room pop-up** (a Bubble Card pop-up, a sheet from the bottom on the phone, a dialog on the
   computer):
   - **Släck** in the header turns off all the room's lamps.
+  - **Climate chips** (temperature, coloured like the *Inomhus* tiles, and humidity) at the top
+    in Hallen nere, Tvättstugan, Datarummet, and Övriga rum (for Fermenteringsrummet, under its
+    own heading). Sovrummet has them under *Luft*.
   - **Scener**: one button per scene in the room.
   - **Lampor**: one slider per lamp. Tap to toggle; hold or drag sideways to dim. Only the header
     closes the sheet with a swipe, so dragging a slider doesn't close it.
@@ -96,7 +102,12 @@ It sits next to the older dashboards, which are left untouched.
   - **A table of the last 7 days** (Dag, Högst, Lägst, Snitt), newest first, from
     `sensor.utetemperatur_per_dygn` ([below](#outdoor-temperature-per-day)). It is an HTML
     table with `width="100%"`: a Markdown table only takes the width of its text.
-- **Charts** (the two temperature graphs and Sovrummet's eCO2 graph) share one look, set by
+- **Inomhus** (from the indoor temperature chip, `#inomhus`): one tile per room with a sensor
+  (Sovrummet, Hallen nere, Badrummet, Datarummet, Tvättstugan, Fermenteringsrummet), e.g.
+  "20,0° · 42 %", icon blue below 18°, green below 23°, orange below 26°, red above; tap for the
+  sensor's history. Under them, a 24 h graph with one line per room. Badrummet has no room tile
+  (no dashboard lamps), so this is where it shows.
+- **Charts** (the two temperature graphs, the Inomhus graph and Sovrummet's eCO2 graph) share one look, set by
   `graph()` and `GRAPH_SHOW` in `build_hem.py`: 3 px smooth line with a faded fill, height 120,
   points and axis labels on hover, high/low/average under the graph, 24-hour clock, reveal
   animation. Only the data differs: colours (temperature or eCO2 thresholds, or one colour per
@@ -206,6 +217,21 @@ template:
 
 After editing it, reload under **Developer tools → YAML → Template entities**. If the outdoor
 sensor is replaced, change its entity id here and in `OUTDOOR_TEMP` in `build_hem.py`.
+
+### Indoor temperature
+
+`sensor.innetemperatur` ("Innetemperatur") is a **Min/Max** helper (*Settings → Helpers*), type
+*mean*, 2 decimals, over the living rooms:
+
+- `sensor.sovrummet_luftrenare_sovrummet_temperatur` (Sovrummet, the air purifier)
+- `sensor.hallen_nere_temperatur`
+- `sensor.badrummet_temperatur`
+- `sensor.datarummet_bluetooth_living_room_temperature` (ignored while unavailable)
+
+Tvättstugan and Fermenteringsrummet are left out on purpose: they run warm and cold. Until
+5 Dec 2026 the helper still pointed at the air purifier's old entity id
+(`sensor.wellbeing_sovrummet_luftrenare_temp`) and included Tvättstugan, so it read about 2°
+too high. The room list for the dashboard is `INDOOR` in `build_hem.py`.
 
 ### Appliance helpers
 

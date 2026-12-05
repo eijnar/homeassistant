@@ -32,6 +32,38 @@ TEMP_COLORS = [
     {"value": 20, "color": "#E8613D"},
 ]
 
+# Indoor climate. INDOOR_TEMP is the Min/Max helper "Innetemperatur": the mean of the living
+# rooms below (not Tvättstugan or Fermenteringsrummet, which run warm/cold on purpose).
+INDOOR_TEMP = "sensor.innetemperatur"
+# (room, temperature, humidity or None) for the Inomhus pop-up
+INDOOR = [
+    ("Sovrummet", "sensor.sovrummet_luftrenare_sovrummet_temperatur",
+     "sensor.wellbeing_sovrummet_luftrenare_humidity"),
+    ("Hallen nere", "sensor.hallen_nere_temperatur", "sensor.hallen_nere_luftfuktighet"),
+    ("Badrummet", "sensor.badrummet_temperatur", "sensor.badrummet_luftfuktighet"),
+    ("Datarummet", "sensor.datarummet_bluetooth_living_room_temperature", None),
+    ("Tvättstugan", "sensor.sensor_tvattstugan_temp_fukt_temperature",
+     "sensor.sensor_tvattstugan_temp_fukt_humidity"),
+    ("Fermenteringsrummet", "sensor.sensor_fermenteringsrummet_temp_fukt_temperature",
+     "sensor.sensor_fermenteringsrummet_temp_fukt_humidity"),
+]
+CLIMATE = {name: (t, h) for name, t, h in INDOOR}
+INDOOR_COLORS = ["#E8A33D", "#4FA3F7", "#7BC67B", "#C792EA", "#E8613D", "#8CC8F5"]
+
+
+def fmt_temp(entity):
+    """Jinja: '20,4°' or '–'."""
+    return (f"{{% set t = states('{entity}') %}}"
+            "{{ (t | float | round(1) | string | replace('.', ',')) ~ '°' if is_number(t) else '–' }}")
+
+
+def temp_color(entity):
+    """Mushroom colour by indoor temperature: cold blue, comfortable green, warm orange/red."""
+    return (f"{{% set t = states('{entity}') | float(none) %}}"
+            "{{ 'disabled' if t is none else 'blue' if t < 18 else 'green' if t < 23 "
+            "else 'orange' if t < 26 else 'red' }}")
+
+
 # Appliances
 POWER = "sensor.tibber_pulse_sjugardsvagen_10_effekt"            # whole house, W
 # Threshold helpers (Settings > Helpers > Threshold) on each plug's power, see docs/dashboards.md
@@ -99,7 +131,7 @@ FLOORS = [
         ], scenes=[
             S("scene.tv_lage", "TV", "mdi:television"),
         ], extras=lambda: apple_tv_cards()),
-        dict(hash="sovrummet", name="Sovrummet", icon="mdi:bed", lights=[
+        dict(hash="sovrummet", name="Sovrummet", icon="mdi:bed", temp=CLIMATE["Sovrummet"][0], lights=[
             L("light.lampor_sovrummet_tak", "Taklampa", "mdi:ceiling-light"),
             L("light.sovrummet_sanglampa", "Sänglampa", "mdi:lamp"),
             L("light.sovrummet_fonsterlampa", "Fönsterlampa", "mdi:lamp"),
@@ -126,7 +158,8 @@ FLOORS = [
         ], scenes=[]),
     ]),
     ("Suteräng", "mdi:home-floor-negative-1", [
-        dict(hash="datarummet", name="Datarummet", icon="mdi:desktop-classic", lights=[
+        dict(hash="datarummet", name="Datarummet", icon="mdi:desktop-classic",
+             temp=CLIMATE["Datarummet"][0], climate=["Datarummet"], lights=[
             L("light.lampa_datarummet_taklampa", "Taklampa", "mdi:ceiling-light"),
             L("light.lampa_datarummet_formak", "Förmak", "mdi:ceiling-light"),
             L("light.lampa_datarummet_bakom_skarmarna", "Bakom skärmarna", "mdi:led-strip-variant"),
@@ -139,7 +172,8 @@ FLOORS = [
             L("light.lampor_gillestuga_tak", "Taklampor", "mdi:ceiling-light-multiple"),
             L("light.lampor_gillestuga_tak_farg", "Färglampor", "mdi:palette"),
         ], scenes=[]),
-        dict(hash="hallen-nere", name="Hallen nere", icon="mdi:coat-rack", lights=[
+        dict(hash="hallen-nere", name="Hallen nere", icon="mdi:coat-rack",
+             temp=CLIMATE["Hallen nere"][0], climate=["Hallen nere"], lights=[
             L("light.lampor_hallen_nere_tak", "Taklampor", "mdi:ceiling-light-multiple"),
         ], scenes=[
             S("scene.hallen_nere_daglage", "Dag", "mdi:white-balance-sunny"),
@@ -149,11 +183,13 @@ FLOORS = [
         dict(hash="relax", name="Relax", icon="mdi:spa", lights=[
             L("light.lampa_relaxen_taklampa", "Taklampa", "mdi:ceiling-light"),
         ], scenes=[]),
-        dict(hash="tvattstugan", name="Tvättstugan", icon="mdi:washing-machine", lights=[
+        dict(hash="tvattstugan", name="Tvättstugan", icon="mdi:washing-machine",
+             temp=CLIMATE["Tvättstugan"][0], climate=["Tvättstugan"], lights=[
             L("light.lampa_tvattstugan_taklampa", "Taklampa", "mdi:ceiling-light"),
         ], scenes=[], extras=lambda: [*machine_cards(WASHER),
                                       *media_cards("media_player.tvattstugan")]),
-        dict(hash="ovriga-rum", name="Övriga rum", icon="mdi:door-closed", lights=[
+        dict(hash="ovriga-rum", name="Övriga rum", icon="mdi:door-closed",
+             climate=["Fermenteringsrummet"], lights=[
             L("light.lampa_garderoben_taklampa", "Garderoben", "mdi:hanger"),
             L("light.lampa_toeletten_nere_taklampa", "Toaletten nere", "mdi:toilet"),
             L("light.lampa_pannrummet_taket", "Pannrummet", "mdi:fire"),
@@ -226,6 +262,11 @@ def room_button(room):
     ents = [l["entity"] for l in room["lights"]]
     count = (f"{{% set n = {jinja_list(ents)} | select('is_state', 'on') | list | count %}}"
              "{{ (n ~ ' tänd' ~ ('a' if n > 1 else '')) if n > 0 else 'Släckt' }}")
+    if room.get("temp"):
+        # ' · 20,4°' only while the sensor has a value
+        count += (f"{{% set t = states('{room['temp']}') %}}"
+                  "{{ (' · ' ~ (t | float | round(1) | string | replace('.', ',')) ~ '°') "
+                  "if is_number(t) else '' }}")
     on_expr = f"{js_list(ents)}.some(e => hass.states[e]?.state === 'on')"
     styles = (
         f".bubble-container {{ background: ${{{on_expr} ? '{ACCENT_TILE}' : ''}} !important; }}\n"
@@ -278,9 +319,30 @@ def popup(hash_, name, icon, cards, sub_buttons=None):
     return p
 
 
+def climate_chips(names):
+    """Temperature and humidity chips; the room name is added when the pop-up isn't that room."""
+    chips = []
+    for name in names:
+        t, h = CLIMATE[name]
+        chips.append({"type": "template", "entity": t, "icon": "mdi:thermometer",
+                      "icon_color": temp_color(t), "content": fmt_temp(t),
+                      "tap_action": {"action": "more-info"}})
+        if h:
+            chips.append({"type": "template", "entity": h, "icon": "mdi:water-percent",
+                          "icon_color": "blue",
+                          "content": f"{{{{ states('{h}') | float(0) | round(0) | int }}}} %",
+                          "tap_action": {"action": "more-info"}})
+    return {"type": "custom:mushroom-chips-card", "alignment": "center", "chips": chips,
+            "grid_options": {"columns": 12}}
+
+
 def room_popup(room):
     ents = [l["entity"] for l in room["lights"]]
     cards = []
+    for name in room.get("climate", []):
+        if name != room["name"]:
+            cards.append(separator(name, "mdi:thermometer"))
+        cards.append(climate_chips([name]))
     if room["scenes"]:
         cards.append(separator("Scener", "mdi:palette-outline"))
         cards += [name_button(s["name"], s["icon"], scene_action(s["entity"]), columns=6)
@@ -531,6 +593,15 @@ def header_cards():
                 },
                 {
                     "type": "template",
+                    "entity": INDOOR_TEMP,
+                    "icon": "mdi:home-thermometer",
+                    "icon_color": temp_color(INDOOR_TEMP),
+                    "content": fmt_temp(INDOOR_TEMP),
+                    "tap_action": nav("inomhus"),
+                    "hold_action": {"action": "more-info"},
+                },
+                {
+                    "type": "template",
                     "entity": "input_select.hemmalage",
                     "icon": ("{{ {'Morgon': 'mdi:weather-sunset-up', 'Dag': 'mdi:white-balance-sunny', "
                              "'Kväll': 'mdi:weather-sunset-down', 'Natt': 'mdi:weather-night'}"
@@ -619,8 +690,26 @@ def temp_popup():
     return popup("ute-temp", "Utetemperatur", "mdi:thermometer", cards)
 
 
+def indoor_popup():
+    """'Inomhus': one tile per room with a sensor, and a 24 h graph with a line per room."""
+    tiles = []
+    for name, t, h in INDOOR:
+        text = fmt_temp(t)
+        if h:
+            text += f"{{{{ ' · ' ~ (states('{h}') | float(0) | round(0) | int) ~ ' %' if is_number(states('{h}')) else '' }}}}"
+        tiles.append(template_tile(name, text, "mdi:thermometer", temp_color(t),
+                                   {"action": "more-info", "entity": t}, columns=6))
+    lines = [{"entity": t, "name": name, "color": c}
+             for (name, t, _), c in zip(INDOOR, INDOOR_COLORS)]
+    cards = tiles + [graph("Senaste dygnet", "mdi:home-thermometer", lines, 24, 1,
+                           show={"state": False, "extrema": False, "average": False},
+                           points_per_hour=2)]
+    return popup("inomhus", "Inomhus", "mdi:home-thermometer", cards)
+
+
 def home_view():
-    sections = [{"type": "grid", "cards": header_cards() + [lit_popup(), temp_popup()]}]
+    sections = [{"type": "grid", "cards": header_cards() + [lit_popup(), temp_popup(),
+                                                            indoor_popup()]}]
     for floor, ficon, rooms in FLOORS:
         cards = [separator(floor, ficon)]
         cards += [room_button(r) for r in rooms]
