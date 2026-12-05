@@ -21,6 +21,12 @@ https://raw.githubusercontent.com/eijnar/homeassistant/main/blueprints/automatio
 To pick up a newer version, re-import from the same URL; HA asks whether to overwrite.
 Then create an automation from the blueprint and fill in the inputs described in its docs page.
 
+## Dashboards
+
+| Dashboard | Config | Docs |
+|---|---|---|
+| Hem: house scenes, a pop-up per room with its scenes and lamp sliders, dark *Glöd* theme | [`dashboards/hem.yaml`](dashboards/hem.yaml), [`themes/glod.yaml`](themes/glod.yaml) | [docs/dashboards.md](docs/dashboards.md) |
+
 ## Setup
 
 - [Connecting Claude Code to Home Assistant (MCP)](docs/mcp-setup.md): ha-mcp inside HA, so Claude can read and (with your OK) edit HA config
