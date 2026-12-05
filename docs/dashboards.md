@@ -17,7 +17,10 @@ It sits next to the older dashboards, which are left untouched.
 
 ### Hem (start page)
 
-- **Greeting** ("God kväll, <namn>") and a centred row of four chips:
+- **Lampor**, at the very top (no greeting, it only took space): a full-width tile, "Inga tända"
+  or "3 tända" (from the `sensor.tanda_lampor` helper, see [below](#lamp-count-helper)). It glows amber like a lit room while any lamp is on, and then
+  shows a **Släck allt** button (with confirmation). Tap it to open the *Tända lampor* pop-up.
+- **Chips**, a centred row of four, under the Lampor tile:
   - **Outdoor temperature** (`sensor.sensor_outdoor_temp_temperature_2`, e.g. "-4,1 °C"; blue below
     0 °C, amber below 20 °C, red above): tap to open the *Utetemperatur* pop-up, hold for HA's
     history.
@@ -26,10 +29,12 @@ It sits next to the older dashboards, which are left untouched.
   - **Hemmaläge** (Morgon/Dag/Kväll/Natt, with its own icon and colour): tap to change it.
   - **Nattläge** (💤): the icon is indigo when on and grey when off, no on/off text. Tap to
     toggle `input_boolean.nattlage`.
-- **Lampor**: a full-width tile, "Inga tända" or "3 tända" (from the `sensor.tanda_lampor` helper,
-  see [below](#lamp-count-helper)). It glows amber like a lit room while any lamp is on, and then
-  shows a **Släck allt** button (with confirmation). Tap it to open the *Tända lampor* pop-up.
-- **Status**: half-width tiles. *Effekt just nu* (house power from the Tibber Pulse, e.g.
+- **Status**: half-width tiles. First **Ytterdörren** (`lock.huvudentre`, door contact
+  `binary_sensor.huvudentre_dorr`): "Låst · stängd" (green lock), "Olåst · stängd" (orange), and
+  the icon turns red while the door is open. Tap to lock; when locked, tap to unlock after a
+  "Lås upp ytterdörren?" confirmation, so a stray tap can't open the house. Jammed, locking or
+  unavailable shows a red tile that opens the lock's dialog. Hold for the lock's dialog. Then
+  *Effekt just nu* (house power from the Tibber Pulse, e.g.
   "1,6 kW") is always there: tap it for the *Energi* pop-up ([below](#energi)), hold for the
   power history. The others only appear when they matter, and open the room:
 
@@ -37,6 +42,7 @@ It sits next to the older dashboards, which are left untouched.
   |---|---|
   | Tvättmaskinen kör · 42 min · 1 950 W | `binary_sensor.tvattstugan_uttag_tvattstugan_tvattmaskinen_tvattmaskinen_kor` is on |
   | Diskmaskinen kör · … | `binary_sensor.koket_diskmaskinen_kor` is on |
+  | Byt batteri · Låset · 8 % | `sensor.huvudentre_batteri` is below 15 % |
   | Byt filter | the bedroom air purifier's filter life is below 10 % |
   | Dålig luft | bedroom eCO2 above 1000 ppm or PM2.5 above 25 µg/m³ |
 
@@ -68,7 +74,7 @@ It sits next to the older dashboards, which are left untouched.
     |---|---|
     | Köket | **Diskmaskinen** (status, 24 h power chart), **Media** (Sonos) |
     | Vardagsrummet | **TV**: Apple TV player and a remote pad (back, arrows, OK, home, volume) |
-    | Sovrummet | **Luft**: the air purifier ([below](#air-purifier)), "Byt filter" when the filter is below 10 %, PM2.5 / eCO2 / humidity / temperature, a 24 h eCO2 graph. **Gardin**: open, stop, close. **Media** (Sonos) |
+    | Sovrummet | **Gardin** first (open, stop, close; order: scenes, lamps, curtain, the rest). **Luft**: the air purifier ([below](#air-purifier)), "Byt filter" when the filter is below 10 %, PM2.5 / eCO2 / humidity / temperature, 24 h eCO2 and climate graphs. **Media** (Sonos) |
     | Tvättstugan | **Tvättmaskinen** (status, 24 h power chart), **Media** (Sonos) |
 
     <a id="air-purifier"></a>**Air purifier** (Electrolux, `fan.wellbeing_sovrummet_luftrenare_fanspeed`):
