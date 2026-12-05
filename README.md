@@ -31,6 +31,7 @@ Then create an automation from the blueprint and fill in the inputs described in
 - [Connecting Claude Code to Home Assistant (MCP)](docs/mcp-setup.md): ha-mcp inside HA, so Claude can read and (with your OK) edit HA config
 - [Presence, guests and house modes](docs/presence-and-modes.md): the global helpers every automation reads
 - [Migrating rooms to Room lights](docs/room-lights-migration.md): per-room YAML, order, tests and cleanup
+- [Roadmap](docs/roadmap.md): planned improvements, open faults and cleanup
 
 ## Contributing
 

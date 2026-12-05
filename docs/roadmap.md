@@ -1,0 +1,69 @@
+# Roadmap
+
+Planned improvements, roughly in priority order. Move an item to **Done** (with the date and
+a link to its docs or PR) when it ships, and keep the details in the docs page it belongs to.
+
+Not on the list: **backups.** The HA VM is backed up twice a day outside HA, in addition to
+HA's own nightly automatic backup (local only).
+
+## Next
+
+### 1. Appliance "done" tile
+
+The phone notification is done ([Appliance notifications](dashboards.md#appliance-notifications)).
+Still to do: a "Tvätten är klar" / "Disken är klar" tile on the Hem dashboard, set when a run ends
+and cleared when the machine is emptied or after a few hours (needs a helper per appliance). It
+also covers runs that end while no phone is home, which get no notification.
+
+### 2. Fix devices that are unavailable
+
+77 entities were unavailable on 5 Dec 2026. Real faults among them:
+
+| Device | Entity | Note |
+|---|---|---|
+| Toaletten nere PIR (VALLHORN) | `binary_sensor.sensor_toaletten_nere_rorelsevakt_occupancy` | silent since 2 Dec; new batteries, else re-pair |
+| Serverrummet PIR | `binary_sensor.sensor_serverrummet_rorelsevakt_serverrack_occupancy` | offline since 2 Dec |
+| Hallen nere Taklampa grovingång | `light.lampa_hallen_nere_taklampa_grovingang` | lamp unavailable |
+| Curtain remote, Sovrummet | `knapp-sovrummet-gardinkontroll` | unavailable |
+| Sonos, Sovrummet | `media_player.sovrummet` | unavailable |
+| Datarummet climate (Bluetooth) | `sensor.datarummet_bluetooth_living_room_temperature` | offline |
+
+The rest is clutter: iPhone and MacBook app sensors, and Powercalc entities for lamps that no
+longer exist. Hide or remove them so lists and searches stay readable.
+
+### 3. Bedroom bedside button
+
+Check whether *knapp-sovrummet-nattduksbord* is bound directly to the ceiling in Zigbee2MQTT,
+like the door button was. If so, unbind it and handle it in HA
+([Bedroom ceiling button](presence-and-modes.md#bedroom-ceiling-button)).
+
+## Later
+
+- **Toaletten nere door sensor:** with door + motion, Room lights can use wasp-in-a-box, so the
+  light stays on while someone sits still ([Room lights](blueprints/room_lights.md)).
+- **Gillestugan and Relax motion sensors:** both rooms are door-only today.
+- **`script.notify_household_when_home`** lists `person.johan_andersson` and one phone, which
+  goes against the presence rule in [CLAUDE.md](../CLAUDE.md) (no `person.*` lists). Rework it
+  (or drop it) when building the notifications above.
+- **Presence dot on the dashboard:** show `binary_sensor.sovrummet_narvaro` on the bedroom tile.
+- **Yale lock:** review its setup (parked on 5 Dec 2026).
+
+## Cleanup
+
+Each needs an OK (and the backup question) before deleting in HA:
+
+- `automation.sovrummet` (*Sovrum - Närvarostyrd scen*, off): replaced by
+  [*Sovrummet - Kvällsmys vid närvaro*](presence-and-modes.md#bedroom-presence); delete after a
+  few evenings.
+- Sunset leftovers: `automation.utomhuslampor_vid_solnedgang`, `scene.nattlage`,
+  `scene.koket_nattlage`, and the labels `nightlight` / `kvallslampor`.
+
+## Done
+
+- 5 Dec 2026: daily device check at 18:00 (offline devices, low batteries, motion sensors without
+  motion), [presence-and-modes.md](presence-and-modes.md#device-health).
+- 5 Dec 2026: washer and dishwasher "done" notifications to the phones that are home
+  ([dashboards.md](dashboards.md#appliance-notifications)).
+- 5 Dec 2026: bedroom presence automation on the re-paired FP2, ceiling button through HA,
+  active scene on the dashboard ([presence-and-modes.md](presence-and-modes.md#bedroom-presence),
+  [dashboards.md](dashboards.md#active-scene-sensor)).
