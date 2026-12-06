@@ -203,7 +203,10 @@ action:
         sequence:
           - service: light.turn_off
             target:
-              entity_id: "{{ outer_on }}"
+              # Fallback to every area light, in case no outermost light reports on
+              entity_id: >-
+                {{ outer_on if outer_on | count > 0
+                   else area_entities(area_id) | select('match', '^light\\.') | list }}
           - stop: "Turned off"
 
       # On while dark = last choice if still current, else the global default
