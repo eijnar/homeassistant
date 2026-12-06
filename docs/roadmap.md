@@ -23,13 +23,17 @@ also covers runs that end while no phone is home, which get no notification.
 |---|---|---|
 | Toaletten nere PIR (VALLHORN) | `binary_sensor.sensor_toaletten_nere_rorelsevakt_occupancy` | silent since 2 Dec; new batteries, else re-pair |
 | Serverrummet PIR | `binary_sensor.sensor_serverrummet_rorelsevakt_serverrack_occupancy` | offline since 2 Dec |
-| Hallen nere Taklampa grovingång | `light.lampa_hallen_nere_taklampa_grovingang` | lamp unavailable |
 | Curtain remote, Sovrummet | `knapp-sovrummet-gardinkontroll` | unavailable |
 | Sonos, Sovrummet | `media_player.sovrummet` | unavailable |
 | Datarummet climate (Bluetooth) | `sensor.datarummet_bluetooth_living_room_temperature` | offline |
 
 The rest is clutter: iPhone and MacBook app sensors, and Powercalc entities for lamps that no
 longer exist. Hide or remove them so lists and searches stay readable.
+
+Done on 6 Dec 2026: Hallen nere's two ceiling bulbs were replaced by the Hue white ambiance bulbs
+from Hallen uppe (`light.lampa_hallen_nere_grovingang`, `light.lampa_hallen_nere_trappen`, both
+in the Z2M group `light.lampor_hallen_nere_tak`). The old bulbs' devices and Powercalc entries
+were removed.
 
 ### 3. Bedroom bedside button
 
