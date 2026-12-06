@@ -1,5 +1,5 @@
 blueprint:
-  name: "Room lights - door / motion / wasp-in-a-box + manual override v1.1.0"
+  name: "Room lights - door / motion / wasp-in-a-box + manual override v1.2.0"
   description: >
     Automatic lights for a room with any combination of door sensors and motion/presence sensors.
 
@@ -11,7 +11,8 @@ blueprint:
     - Door left open: after the timeout, notify (optional) and turn off once the room is empty.
 
     Never overrides: lights are only turned on if they are off. A manual change (button, app,
-    dashboard) pauses motion-based turn-off for the manual hold time.
+    dashboard, a remote bound directly to the lights) pauses motion-based turn-off for the
+    manual hold time.
     Brightness follows the house mode (Morgon/Dag/Kväll/Natt) and night mode. Each mode can read a
     global input_number helper (tune all rooms in one place) or use a fixed value for this room.
   domain: automation
@@ -300,27 +301,6 @@ variables:
     {% endfor %}
     {{ ns.ok }}
 
-  # A light changed by someone else within the hold time: no parent context (button, app,
-  # dashboard) and not within 20 s after this automation's previous run (light groups lose the
-  # parent context, so our own changes are recognised by timing as well).
-  manual_active: >-
-    {% set lt_raw = this.attributes.get('last_triggered') if this is defined else none %}
-    {% set lt = as_datetime(lt_raw | string, none) if lt_raw else none %}
-    {% set ns = namespace(x=false) %}
-    {% for l in lights %}
-      {% set s = states[l] %}
-      {% if (manual_hold | int(0)) > 0 and s is not none and s.state == 'on'
-            and s.context.parent_id is none
-            and (now() - s.last_updated).total_seconds() <= (manual_hold | int(0)) * 60 %}
-        {% set ours = lt is not none
-             and 0 <= (s.last_updated - lt).total_seconds() <= 20 %}
-        {% if not ours %}
-          {% set ns.x = true %}
-        {% endif %}
-      {% endif %}
-    {% endfor %}
-    {{ ns.x }}
-
   dark_enough: >-
     {% if lux_sensor in ['', none] %}
       true
@@ -347,6 +327,35 @@ variables:
       {{ fixed[m] | int }}
     {% endif %}
 
+  # A light changed by someone else within the hold time: no parent context (button, app,
+  # dashboard, a directly bound remote) and not our own turn-on. Light groups lose the parent
+  # context, so our turn-on is recognised by what it looks like: the light went on within 5 s
+  # after this automation's last run, hasn't changed since (20 s for late reports) and is at
+  # the level we set. A button pressed right after we turned the room off, or a dim right after
+  # we turned it on, is therefore manual.
+  manual_active: >-
+    {% set lt_raw = this.attributes.get('last_triggered') if this is defined else none %}
+    {% set lt = as_datetime(lt_raw | string, none) if lt_raw else none %}
+    {% set ns = namespace(x=false) %}
+    {% for l in lights %}
+      {% set s = states[l] %}
+      {% if (manual_hold | int(0)) > 0 and s is not none and s.state == 'on'
+            and s.context.parent_id is none
+            and (now() - s.last_updated).total_seconds() <= (manual_hold | int(0)) * 60 %}
+        {% set b = s.attributes.get('brightness') %}
+        {% set at_level = b is none
+             or ((b | float(0)) / 2.55 - (brightness | float(0))) | abs <= 2 %}
+        {% set ours = lt is not none
+             and 0 <= (s.last_changed - lt).total_seconds() <= 5
+             and 0 <= (s.last_updated - lt).total_seconds() <= 20
+             and at_level %}
+        {% if not ours %}
+          {% set ns.x = true %}
+        {% endif %}
+      {% endif %}
+    {% endfor %}
+    {{ ns.x }}
+
 # Gate per trigger, so triggers that should do nothing don't restart (cancel) a running check.
 conditions:
   - condition: template
@@ -359,6 +368,10 @@ conditions:
            and not manual_active }}
       {% elif t == 'door_left_open' %}
         {{ lights_on and door_open }}
+      {% elif t == 'motion_on' and not has_door %}
+        {# Only run when it turns the room on, so "last run" marks our own turn-on. Door rooms
+           keep running: motion restarts the wasp-in-a-box check. #}
+        {{ not lights_on and dark_enough }}
       {% else %}
         true
       {% endif %}
