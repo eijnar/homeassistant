@@ -6,7 +6,7 @@ Current version: **v0.8.0**
 Two ways to run it:
 
 - **With motion sensors** (Hallen uppe since v0.8.0): the room is lit only while someone is in
-  it and it's dark (sun down, or a light sensor below a threshold), never in Nattläge. See
+  it and it's dark (sun down, or optionally a light sensor below a threshold), never in Nattläge. See
   [With motion sensors](#with-motion-sensors).
 - **Without motion sensors**: keeps the room lit while it's dark, the house is occupied and
   Nattläge is off, as described below.
@@ -117,11 +117,11 @@ If no scene matches, a warning is logged (logger `blueprints.hallway_welcome_lig
 | Motion sensors | `binary_sensor`, optional, several | none | `binary_sensor.hallen_uppe_hallen_uppe_pir_1_belaggning`, `binary_sensor.hallen_uppe_pir_2_belaggning`, `binary_sensor.sensor_hallen_nere_rorelsevakt_trappen_occupancy` (stairwell, sees the platform) |
 | Motion off delay | seconds (30–1800) | 180 | 180 |
 | Off delay after a manual change | minutes (1–240) | 15 | 15 |
-| Light sensors | `sensor` (illuminance), optional, several | none | `sensor.hallen_uppe_hallen_uppe_pir_1_belysningsstyrka`, `sensor.hallen_uppe_pir_2_belysningsstyrka` |
-| Dark below | lx | 10 | 10 |
+| Light sensors | `sensor` (illuminance), optional, several | none | none: the hallway's readings can't tell day from night, see [Setup](#setup-for-hallen-uppe) |
+| Dark below | lx | 10 | not used |
 | Light up in the morning | boolean | on | **off** |
 | Sunset offset | `HH:MM:SS`, may be negative | `00:00:00` | `00:00:00` |
-| Turn off at sunrise | boolean | on | **off** (motion turns it off; at sunrise it would turn off the lights on someone in a dark hallway) |
+| Turn off at sunrise | boolean | on | **off** (motion turns the room off when it's empty) |
 | Sunrise offset | `HH:MM:SS`, may be negative | `00:00:00` | `00:00:00` |
 | Sunrise fade-out | seconds (0–1800) | 900 | 900 |
 | Scene transition | seconds | 2 | 2 |
@@ -139,12 +139,25 @@ If no scene matches, a warning is logged (logger `blueprints.hallway_welcome_lig
   `*.hallen_uppe_pir_2_*` on 6 Dec 2026; `sensor.senaste_rorelse` and `sensor.enhetshalsa`
   (in `configuration.yaml`) track both PIRs with a 48 h limit, see
   [device health](../presence-and-modes.md).
-- **Dark below 10 lx** is a starting value: with the hallway lights off at 11:00 on 6 Dec the
-  two PIRs read 3 and 1 lx. Adjust after a few dark afternoons.
+- **No light sensors: dark = sun down.** The PIRs' light sensors (`sensor.hallen_uppe_hallen_uppe_pir_1_belysningsstyrka`,
+  `sensor.hallen_uppe_pir_2_belysningsstyrka`) were tried with *Dark below* 10 lx on 6 Dec 2026
+  and removed the same day: the hallway gets little daylight and the sensors report in coarse
+  steps at the low end, so night and a sunny day read the same.
 
-- The automation keeps its last **20 runs** (`trace: stored_traces: 20`, set in YAML next to
-  `use_blueprint`; the default is 5). With motion sensors every motion event is a run (most stop
-  at the condition because the room is already on), so 20 runs cover minutes to hours.
+  | Lights off | PIR 1 | PIR 2 |
+  |---|---|---|
+  | Night (23:23–09:58) | – (paired 10:29) | 1 lx throughout |
+  | Daylight, sun up (10:00–11:20) | 1–7 lx | 1–8 lx |
+  | Lights on, for comparison | 20 lx | 57 lx |
+
+  No threshold separates night from day, so 10 lx lit the hallway on a sunny morning. Motion now
+  lights it from sunset to sunrise only. If the hallway is wanted lit on gloomy days, a sun
+  elevation threshold would be more reliable here than lux (not implemented).
+
+- The automation keeps its last **50 runs** (`trace: stored_traces: 50`, set in YAML next to
+  `use_blueprint`; the default is 5; raised from 20 on 6 Dec 2026). With motion sensors every
+  motion event is a run (most stop at the condition because the room is already on), so the
+  trace list covers hours rather than days.
 
 - `light.hallen_uppe_taklampor` is **not** in `scene.kvallsbelysning_inne`: this blueprint is the
   only automation turning the hallway on.

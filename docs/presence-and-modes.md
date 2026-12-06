@@ -139,7 +139,7 @@ edit the scene in the scene editor and test it there. Automations only pick whic
 | Evening | *Kvällsbelysning*, at sunset (100 s fade-in) | every scene labelled **Kvällsbelysning**: `scene.kvallsbelysning_inne` (**mood lights only**: kitchen and bedroom window lamps, stairwell) and `scene.kvallsbelysning_ute` (facade, balcony and patio overhangs, 100 %) |
 | Night | *Lampor - Nattläge*, when `hemmalage` becomes Natt | [`script.lampor`](#all-off-scriptlampor) turns everything off, then every scene labelled **Nattbelysning**: `scene.nattbelysning` (stairwell, kitchen window lamps, dimmed) |
 | Morning | *Turn off lights at sunrise* | fades out the lights in both labels' scenes, see [Sunrise](#sunrise-automationturn_off_lights_at_sunrise) |
-| Hallway (Hallen uppe) | [Hallway welcome lights](blueprints/hallway_welcome_lights.md), on motion while dark (sun down or below 10 lx), off 3 min after the last motion | the hallway's labelled scenes (Dag, Morgon, Kväll, Natt), the same ones its Hue remote uses |
+| Hallway (Hallen uppe) | [Hallway welcome lights](blueprints/hallway_welcome_lights.md), on motion while the sun is down, off 3 min after the last motion | the hallway's labelled scenes (Dag, Morgon, Kväll, Natt), the same ones its Hue remote uses |
 | Rooms with a Hue remote | [Hue Remote V2](blueprints/hue_remote_v2.md) | the room's labelled scenes |
 | Bedroom (Sovrummet) | [*Sovrummet - Kvällsmys vid närvaro*](#bedroom-presence), on presence in Kväll and at Natt | `scene.kvallsmys`, `scene.sovrummet_godnatt` |
 | Bedroom ceiling (Sovrummet) | [*Sovrummet - Takknapp vid dörren*](#bedroom-ceiling-button), the button by the door | `scene.sovrummet_taklampa` (80 %), `scene.sovrummet_taklampa_natt` (30 %) |
