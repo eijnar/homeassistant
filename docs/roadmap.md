@@ -21,7 +21,6 @@ also covers runs that end while no phone is home, which get no notification.
 
 | Device | Entity | Note |
 |---|---|---|
-| Toaletten nere PIR (VALLHORN) | `binary_sensor.sensor_toaletten_nere_rorelsevakt_occupancy` | silent since 2 Dec; new batteries, else re-pair |
 | Serverrummet PIR | `binary_sensor.sensor_serverrummet_rorelsevakt_serverrack_occupancy` | offline since 2 Dec |
 | Curtain remote, Sovrummet | `knapp-sovrummet-gardinkontroll` | unavailable |
 | Sonos, Sovrummet | `media_player.sovrummet` | unavailable |
@@ -43,8 +42,9 @@ like the door button was. If so, unbind it and handle it in HA
 
 ## Later
 
-- **Toaletten nere door sensor:** with door + motion, Room lights can use wasp-in-a-box, so the
-  light stays on while someone sits still ([Room lights](blueprints/room_lights.md)).
+- **Serverrummet door sensor:** its PARASOLL moved to Toaletten nere on 6 Dec 2026, so
+  *Rumsbelysning - Serverrummet* is disabled until it gets a new one
+  ([migration notes](room-lights-migration.md#9-serverrummet)).
 - **Gillestugan and Relax motion sensors:** both rooms are door-only today.
 - **`script.notify_household_when_home`** lists `person.johan_andersson` and one phone, which
   goes against the presence rule in [CLAUDE.md](../CLAUDE.md) (no `person.*` lists). Rework it

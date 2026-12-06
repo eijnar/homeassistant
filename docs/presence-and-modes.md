@@ -64,7 +64,8 @@ Template:
 ```
 
 - **Labelled today:** the nine interior doors (Gillestugan, Relax, Badrummet, Pannrummet,
-  Serverrummet, Garderoben, Fermenteringsrummet, Sovrummet, Sovrummet altandörr).
+  Toaletten nere, Garderoben, Fermenteringsrummet, Sovrummet, Sovrummet altandörr). Serverrummet's
+  sensor moved to Toaletten nere on 6 Dec 2026 and kept its label.
 - **Not labelled:** motion/presence sensors (the pets trigger them), the front door (opening it
   is how you leave), the doorbell, the air purifier's filter door.
 - A door stuck open doesn't count; only a change does. Unavailable sensors are ignored. For 15 min
