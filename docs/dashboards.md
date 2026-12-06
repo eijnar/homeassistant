@@ -43,6 +43,7 @@ It sits next to the older dashboards, which are left untouched.
   | Tvättmaskinen kör · 42 min · 1 950 W | `binary_sensor.tvattstugan_uttag_tvattstugan_tvattmaskinen_tvattmaskinen_kor` is on |
   | Diskmaskinen kör · … | `binary_sensor.koket_diskmaskinen_kor` is on |
   | Byt batteri · Låset · 8 % | `sensor.huvudentre_batteri` is below 15 % |
+  | Enheter · 3 att åtgärda | `sensor.enhetshalsa` is above 0 (offline devices, low batteries, motion sensors without motion); opens the *Enheter* tab |
   | Byt filter | the bedroom air purifier's filter life is below 10 % |
   | Dålig luft | bedroom eCO2 above 1000 ppm or PM2.5 above 25 µg/m³ |
 
@@ -154,6 +155,26 @@ Every lamp as a slider, by floor and room, two per row. Handy on the computer.
 
 Every room scene plus the house-wide buttons, by floor and room. Active room scenes glow amber,
 as in the room pop-ups.
+
+### Enheter
+
+Device health, from `sensor.enhetshalsa` ([Device health](presence-and-modes.md#device-health)).
+Three Markdown cards, so the lists follow the sensor without a fixed list of devices:
+
+- **Att åtgärda**: offline devices, low batteries (below 20 %) and motion sensors without motion
+  past their limit, or "Allt ser bra ut". Footer: when the sensor last checked (every 15 min).
+  The same list the daily 18:00 notification sends.
+- **Rörelsesensorer**: each tracked motion sensor, when it last saw motion ("3 h sedan",
+  "2 dygn sedan", "ingen än" before the first motion, "offline") and its limit; an alert icon
+  marks one past its limit.
+- **Batterier**: every battery device (phones and computers excluded) with room and level, lowest
+  first; "offline" and "okänt" (no reading) sort to the top. Icon and level are coloured:
+  red below 20 % and offline, amber below 40 %, green from 40 %, grey without a reading
+  (`BATTERY_LOW` / `BATTERY_WARN` / `BATTERY_COLORS` in `build_hem.py`). The colour uses
+  `<font color>`, since HA's Markdown card strips `style=`.
+
+Device names are the Zigbee2MQTT names (e.g. *knapp-hallen_uppe-entren*), the same names Z2M
+shows.
 
 ## What is on the dashboard
 

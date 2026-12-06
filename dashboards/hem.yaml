@@ -219,6 +219,22 @@ views:
         entity: sensor.huvudentre_batteri
         below: 15
     - type: custom:mushroom-template-card
+      primary: Enheter
+      secondary: '{{ states(''sensor.enhetshalsa'') }} att åtgärda'
+      icon: mdi:heart-pulse
+      icon_color: red
+      tap_action:
+        action: navigate
+        navigation_path: /dashboard-hem/enheter
+      hold_action:
+        action: more-info
+      grid_options:
+        columns: 6
+      visibility:
+      - condition: numeric_state
+        entity: sensor.enhetshalsa
+        above: 0
+    - type: custom:mushroom-template-card
       primary: Byt filter
       secondary: Luftrenaren i sovrummet
       icon: mdi:air-filter
@@ -3836,3 +3852,57 @@ views:
         .bubble-container { background: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['ute']?.scene === 'scene.kvallsbelysning_ute' ? 'linear-gradient(135deg, rgba(232, 163, 61, 0.26), rgba(232, 163, 61, 0.06)), var(--bubble-main-background-color)' : ''} !important; }
         .bubble-icon-container { background-color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['ute']?.scene === 'scene.kvallsbelysning_ute' ? 'rgba(232, 163, 61, 0.20)' : ''} !important; }
         .bubble-icon { color: ${hass.states['sensor.aktiva_scener']?.attributes?.rooms?.['ute']?.scene === 'scene.kvallsbelysning_ute' ? '#E8A33D' : ''} !important; }
+- title: Enheter
+  path: enheter
+  icon: mdi:heart-pulse
+  type: sections
+  max_columns: 3
+  theme: Glöd
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Att åtgärda
+      icon: mdi:heart-pulse
+    - type: markdown
+      content: |-
+        {% set h = states.sensor.enhetshalsa %}{% if h is none or h.state in ['unknown', 'unavailable'] %}Väntar på första kontrollen.{% else %}{% set a = h.attributes %}{% if a.offline %}**<ha-icon icon="mdi:lan-disconnect"></ha-icon> Offline**
+        {% for n in a.offline %}- {{ n }}
+        {% endfor %}
+        {% endif %}{% if a.low %}**<ha-icon icon="mdi:battery-alert-variant-outline"></ha-icon> Lågt batteri**
+        {% for n in a.low %}- {{ n }}
+        {% endfor %}
+        {% endif %}{% if a.stale %}**<ha-icon icon="mdi:motion-sensor-off"></ha-icon> Ingen rörelse**
+        {% for n in a.stale %}- {{ n }}
+        {% endfor %}
+        {% endif %}{% if not (a.offline or a.low or a.stale) %}<ha-icon icon="mdi:check-circle-outline"></ha-icon> Allt ser bra ut.
+
+        {% endif %}<small>Kontrollerad {{ as_local(h.last_reported).strftime('%H:%M') }} · avisering varje dag 18:00</small>{% endif %}
+      grid_options:
+        columns: 12
+  - type: grid
+    cards:
+    - type: heading
+      heading: Rörelsesensorer
+      icon: mdi:motion-sensor
+    - type: markdown
+      content: |-
+        {% set m = state_attr('sensor.enhetshalsa', 'motion') or [] %}| Sensor | Senaste rörelse | Gräns |
+        |---|---|---:|
+        {% for x in m %}| {{ '<ha-icon icon="mdi:alert"></ha-icon> ' if x.stale else '' }}{{ x.name }} | {% if x.state == 'unavailable' %}offline{% elif x.last %}{% set h = ((now() - as_datetime(x.last)).total_seconds() / 3600) | int %}{{ 'senaste timmen' if h < 1 else ((h ~ ' h sedan') if h < 48 else ((h // 24) ~ ' dygn sedan')) }}{% else %}ingen än{% endif %} | {{ (x.limit ~ ' h') if x.limit < 72 else ((x.limit // 24) ~ ' dygn') }} |
+        {% endfor %}
+      grid_options:
+        columns: 12
+  - type: grid
+    cards:
+    - type: heading
+      heading: Batterier
+      icon: mdi:battery-heart-variant
+    - type: markdown
+      content: |-
+        {% set b = state_attr('sensor.enhetshalsa', 'batteries') or [] %}| | Enhet | Rum | Batteri |
+        |---|---|---|---:|
+        {% for x in b %}{% if x.level < 0 and x.state == 'unavailable' %}{% set i, c, t = 'mdi:battery-off-outline', '#E8613D', 'offline' %}{% elif x.level < 0 %}{% set i, c, t = 'mdi:battery-unknown', '#8A8A8A', 'okänt' %}{% elif x.level < 20 %}{% set i, c, t = 'mdi:battery-alert-variant-outline', '#E8613D', x.level ~ ' %' %}{% elif x.level < 40 %}{% set i, c, t = 'mdi:battery-' ~ ((x.level // 10) * 10), '#E8A33D', x.level ~ ' %' %}{% elif x.level >= 95 %}{% set i, c, t = 'mdi:battery', '#7BC67B', x.level ~ ' %' %}{% else %}{% set i, c, t = 'mdi:battery-' ~ ((x.level // 10) * 10), '#7BC67B', x.level ~ ' %' %}{% endif %}| <font color="{{ c }}"><ha-icon icon="{{ i }}"></ha-icon></font> | {{ x.name }} | {{ x.area }} | <font color="{{ c }}">{{ t }}</font> |
+        {% endfor %}
+      grid_options:
+        columns: 12
