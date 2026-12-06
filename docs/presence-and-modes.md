@@ -349,18 +349,20 @@ Consequences:
 
 ### How the Hue remotes use it
 
-[Hue Remote V2](blueprints/hue_remote_v2.md) reads `hemmalage` for the scene **On** applies,
-but maps Morgon and Kväll to *Twilight* and then picks Morgon or Kväll scenes **by the clock**
-(06:00–11:59 Morgon, otherwise Kväll):
+[Hue Remote V2](blueprints/hue_remote_v2.md) v0.6.0 starts from `hemmalage` when **On** turns
+a room on, unless the room's own choice (Up/Down/Hue) was made after `hemmalage` last changed;
+then it keeps that choice. Morgon and Kväll map to the room mode *Twilight*, whose scenes carry
+the Morgon or Kväll label as `hemmalage` says:
 
-| Time (winter) | `hemmalage` | On gives |
+| Time (winter) | `hemmalage` | On gives (no newer room choice) |
 |---|---|---|
 | sunset −30 min – 05:59 | Kväll | Kväll scenes |
 | 06:00 – sunrise +30 min | Morgon | Morgon scenes |
 | sunrise +30 min – sunset −30 min | Dag | Dag scenes |
 | Nattläge on (after 30 s) | Natt | Natt scenes |
 
-With *Morgon från* at 06:00, the remote's clock rule and `hemmalage` agree.
+Twilight chosen by hand while `hemmalage` is Dag or Natt uses the clock (06:00–11:59 Morgon,
+otherwise Kväll).
 
 ## Global tuning helpers
 
