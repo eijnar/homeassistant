@@ -1,7 +1,7 @@
 # Room lights: door, motion, wasp-in-a-box and manual override
 
 File: [`blueprints/automations/room_lights.yaml`](../../blueprints/automations/room_lights.yaml)
-Current version: **v1.1.0**. Replaced the old `door_activated_lights` blueprint (removed 5 Dec 2026).
+Current version: **v1.2.0**. Replaced the old `door_activated_lights` blueprint (removed 5 Dec 2026).
 
 One blueprint for every automatically lit room, whatever sensors it has.
 
@@ -36,18 +36,39 @@ After *door left open timeout* minutes with the door still open:
 ### Never overriding
 
 - Lights are only turned **on** when they are all off. A level someone has set is never changed.
-- **Manual hold:** if a light was changed by someone else (button, app, dashboard, another
-  automation) within *manual hold* minutes, motion-based turn-off waits. Door-based turn-off
+- **Manual hold:** if a light was changed by someone else (button, app, dashboard, a remote
+  bound directly to the bulbs in Zigbee2MQTT, another automation) within *manual hold* minutes, motion-based turn-off waits. Door-based turn-off
   (door closed with no one inside, door left open) still happens.
 - A once-a-minute check turns the lights off when the hold has expired and the room has been empty
   for the off delay. It also catches a missed turn-off, e.g. after an HA restart.
 
 How "someone else" is detected: the light's last change has no parent context (not from an
-automation or script) **and** did not happen within 20 s after this automation's own last run.
-The timing check is needed because light groups (HA groups and some Z2M groups) lose the parent
-context. Known limitation: in a group, if this automation turned the light on and later ran
-again without changing it, its own change can look manual, which delays the motion turn-off by
-up to the hold time.
+automation or script) **and** it doesn't look like this automation's own turn-on. Light groups
+(HA groups and Z2M groups) and remotes bound directly to the bulbs lose or never have a parent
+context, so since v1.2.0 our own turn-on is recognised by what it looks like. All three must hold:
+
+- the light went **on** within 5 s after this automation's last run;
+- it hasn't changed since, give or take 20 s for late reports from the bulbs;
+- it is at the level the automation sets (±2 %), the current mode's brightness.
+
+So these all count as manual:
+- a press that turns the room back on right after the automation turned it off;
+- a dim (or a brighten to full) right after motion turned the room on;
+- a press while the room is off and the automation didn't run.
+
+In motion-only rooms the automation only runs on motion when it turns the room on, so its "last
+run" is that turn-on and later motion doesn't move it.
+
+Known limitations:
+- **A press that changes nothing isn't seen.** For example, pressing On while the lights are
+  already on at that level. If the room then turns off, pressing On again starts the hold.
+- **A mode change while the lights are on** (e.g. Kväll → Natt, or the Natt helper changed)
+  within the hold time makes the automation's own turn-on look manual. The motion turn-off is
+  then delayed by up to the hold time.
+- **Door rooms:** every motion event still runs the automation, because motion restarts the
+  wasp-in-a-box check. There, its own turn-on looks manual once motion fires again, which also
+  delays the motion turn-off by up to the hold time. That turn-off only applies with the door
+  open.
 
 ### Brightness
 
@@ -95,6 +116,19 @@ Press the room's button to turn it back on; the light then stays on until the do
 closed again. Adding a motion sensor later makes the room wasp-in-a-box without other changes.
 
 ## Changelog
+
+- **v1.2.0**: Manual changes are recognised more reliably, also from remotes bound directly to
+  the bulbs (Hallen nere):
+  - Before, a change within 20 s after the automation's last run counted as its own, and every
+    motion event counted as a run. So a dim or a button press right after motion was often
+    missed.
+  - Now our own turn-on must also be at the level the automation sets and have happened within
+    5 s of its run.
+  - In motion-only rooms, motion only runs the automation when it turns the room on, so its own
+    turn-on no longer looks manual after later motion (that delayed the turn-off by up to the
+    hold time).
+
+  No input changes; re-import the blueprint.
 
 - **v1.1.0**: Optional global brightness helper per mode (`input_number.ljusstyrka_*`), overriding
   the fixed value; empty or unavailable helper → fixed value. Existing automations are unaffected
