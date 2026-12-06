@@ -255,6 +255,22 @@ Today that is at most 15 commands, against 48 lights with an area.
 To keep Zigbee traffic low, send commands to Z2M groups rather than to their bulbs one by one,
 and don't send to lights that are already in the target state.
 
+**Matter over Thread:**
+- **No groups:** Matter has multicast groups, but HA's Matter integration doesn't support them
+  (as of HA 2026.12). An HA light group sends one command per bulb, all at once; on a healthy
+  mesh all six Hallen uppe bulbs answer within 0.1–0.4 s.
+- **Every bulb is a Thread router** and carries traffic for its neighbours. **Don't cut power to a
+  Thread bulb** (wall or cord switch): the mesh then re-routes for a few minutes, nearby bulbs
+  answer slowly (seconds, with retries), and a bulb that depended on it can drop out and miss
+  commands. On 6 Dec 2026 cutting the bedroom bedside lamp took the bedroom window lamp offline
+  (its best link was the bedside lamp), so it missed *Godnatt*, and Hallen uppe took up to 10 s
+  to react.
+- **One border router:** the Apple device *Vardagsrummet* is the only Thread border router. The
+  bedroom lamps and the hallway bulbs on the bedroom side reach it only weakly (-85 to -90 dBm).
+  A second Apple border router (Apple TV, HomePod mini) upstairs would give redundancy and a
+  shorter path. The network map: *Settings → Devices & services → Matter* (or the
+  `matter/network_topology` command).
+
 ## House mode
 
 **Rule:** every helper has one automation that writes it (plus manual changes). Everything else

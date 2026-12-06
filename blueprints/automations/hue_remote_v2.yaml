@@ -1,5 +1,5 @@
 blueprint:
-  name: "Hue Remote V2 - Mode/Variant (Z2M MQTT device triggers, Area + Labels) v0.5.0"
+  name: "Hue Remote V2 - Mode/Variant (Z2M MQTT device triggers, Area + Labels) v0.6.0"
   description: >
     Uses MQTT device triggers discovered via Zigbee2MQTT (type: action, subtype: on_press/off_press/up_press/down_press).
     - on_press: toggle (if lights on -> turn off + reset defaults; if off -> set defaults + apply scene)
@@ -8,6 +8,7 @@ blueprint:
     Room modes are Dag/Twilight/Natt. Scenes are scene.* in the area labelled with the mode;
     Twilight uses the Morgon label 06:00-11:59 and Kväll otherwise. Variant n = n-th scene by entity_id.
     Default mode comes from a global input_select (e.g. input_select.hemmalage); Morgon/Kväll map to Twilight.
+    The latest press wins: a press while the previous one is still running restarts the automation.
   domain: automation
 
   input:
@@ -63,7 +64,9 @@ blueprint:
           step: 0.1
           mode: box
 
-mode: single
+# restart, not single: with slow lights (e.g. Matter over Thread while the mesh re-routes) a run
+# can take seconds, and single mode silently dropped presses made meanwhile.
+mode: restart
 
 trigger:
   - platform: device

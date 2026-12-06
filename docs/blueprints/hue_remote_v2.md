@@ -1,7 +1,7 @@
 # Hue Remote V2: mode/variant scenes
 
 File: [`blueprints/automations/hue_remote_v2.yaml`](../../blueprints/automations/hue_remote_v2.yaml)
-Current version: **v0.5.0**
+Current version: **v0.6.0**
 
 Controls one room's lights with a Philips Hue Dimmer Switch V2 paired through Zigbee2MQTT.
 Each room has a **mode** (Natt / Twilight / Dag) and a **variant** (1…n). The variant selects one
@@ -15,6 +15,9 @@ of the scenes in the room that carry the label of the current mode.
 | Hue | `off_press` | **Next variant** (wraps around). Re-applies the scene if lights are on. |
 | Up | `up_press` | **Brighter mode** (Natt → Twilight → Dag, stops at Dag), variant reset to 1. |
 | Down | `down_press` | **Dimmer mode** (Dag → Twilight → Natt, stops at Natt), variant reset to 1. |
+
+**The latest press wins** (`mode: restart`): a press while the previous one is still running
+stops that run and handles the new press. Commands already sent to the lights are not undone.
 
 While the lights are off, Up/Down/Hue only change the helpers. The On button resets them to
 the defaults when turning the room on, so those changes have no visible effect.
@@ -69,6 +72,10 @@ After a new version is merged, re-import the blueprint in HA from its raw GitHub
 to overwrite. Existing automations pick up the change automatically.
 
 ## Changelog
+
+- **v0.6.0**: `mode: restart` instead of `single`. With slow lights a run can take several
+  seconds (Hallen uppe's Matter-over-Thread bulbs took up to 10 s on 6 Dec 2026 while the Thread
+  mesh re-routed), and `single` silently dropped presses made meanwhile. Now the latest press wins.
 
 - **v0.5.0**: The blueprint applies scenes itself with `scene.turn_on`, from the same
   per-mode scene list it uses to count variants (Twilight → Morgon/Kväll label).
