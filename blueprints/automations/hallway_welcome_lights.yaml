@@ -1,5 +1,5 @@
 blueprint:
-  name: "Hallway welcome lights - arrival, front door, sunset, morning + sunrise off (Area + Labels) v0.7.1"
+  name: "Hallway welcome lights - arrival, front door, sunset, morning, motion + sunrise off (Area + Labels) v0.8.0"
   description: >
     Keeps a room (a critical path, e.g. the main hallway) lit while it's dark, the house is
     occupied and night mode is off. Occupancy comes from one sensor (residents + guests).
@@ -14,6 +14,12 @@ blueprint:
     - "Light up in the morning" off: a change to Morgon does nothing, so nobody asleep is woken.
     - Natt / night mode: nothing. The house's all-off turns the room off; only night lights stay on.
     - Sunrise (optional): turns the room off. Whatever turns the room on also turns it off.
+
+    With motion sensors set, the room is lit only while someone is in it: motion turns it on
+    when it's dark (sun down, or a light sensor below the threshold) and night mode is off, and
+    it turns off when every motion sensor has been clear for the off delay (longer after the
+    lights were changed by hand). Arrival, sunset and mode changes then no longer light it; the
+    front door still does.
 
     Uses the same mode/variant scene logic as "Hue Remote V2": the room mode is reset to the
     default from the global mode helper (Morgon/Kväll -> Twilight), the variant to the default,
@@ -108,6 +114,69 @@ blueprint:
           unit_of_measurement: min
           mode: box
 
+    motion_sensors:
+      name: "Motion sensors (optional)"
+      description: >
+        PIR or presence sensors. When set, the room is lit only while someone is in it: motion
+        lights it when dark, and it turns off when all have been clear for the off delay.
+        Arrival, sunset and global mode changes then no longer turn it on. An unavailable sensor
+        keeps the lights on.
+      default: []
+      selector:
+        entity:
+          domain: binary_sensor
+          multiple: true
+
+    motion_off_delay:
+      name: "Motion off delay"
+      description: "No motion on any sensor for this long -> off."
+      default: 180
+      selector:
+        number:
+          min: 30
+          max: 1800
+          step: 10
+          unit_of_measurement: s
+          mode: box
+
+    manual_off_delay:
+      name: "Off delay after a manual change"
+      description: >
+        After the lights were changed by something else (a remote, the app), they stay on until
+        they have been unchanged this long and there's been no motion for the off delay.
+      default: 15
+      selector:
+        number:
+          min: 1
+          max: 240
+          step: 1
+          unit_of_measurement: min
+          mode: box
+
+    lux_sensors:
+      name: "Light sensors (optional)"
+      description: >
+        Illuminance sensors in the room. It counts as dark when the sun is down or any of them
+        reads below the threshold, so motion can light the room on a dark day. Readings are
+        only used while the room is off.
+      default: []
+      selector:
+        entity:
+          domain: sensor
+          device_class: illuminance
+          multiple: true
+
+    lux_threshold:
+      name: "Dark below (lx)"
+      default: 10
+      selector:
+        number:
+          min: 0
+          max: 1000
+          step: 1
+          unit_of_measurement: lx
+          mode: box
+
     morning_on:
       name: "Light up in the morning"
       description: >
@@ -163,8 +232,15 @@ blueprint:
           step: 0.1
           mode: box
 
-mode: single
+mode: queued
+max: 10
 max_exceeded: silent
+
+trigger_variables:
+  t_area: !input target_area
+  t_motions: !input motion_sensors
+  t_off_delay: !input motion_off_delay
+  t_manual_delay: !input manual_off_delay
 
 trigger:
   - platform: state
@@ -202,6 +278,65 @@ trigger:
     offset: !input sunrise_offset
     id: sunrise
 
+  # Motion: empty lists (the default) attach nothing
+  - platform: state
+    entity_id: !input motion_sensors
+    from: "off"
+    to: "on"
+    id: motion_on
+
+  - platform: state
+    entity_id: !input motion_sensors
+    from: "on"
+    to: "off"
+    for:
+      seconds: !input motion_off_delay
+    id: motion_clear
+
+  # Room idle: lights on, every motion sensor off for the off delay and no light changed for the
+  # off delay (idle) or the manual off delay (idle_manual). Re-checked every minute; fires once
+  # when it becomes true. Catches lights turned on without motion (front door, remote) and a
+  # manual change's longer delay running out.
+  - platform: template
+    value_template: >-
+      {% set lights = area_entities(t_area) | select('match', '^light\\.')
+                      | select('is_state', 'on') | list %}
+      {% set ns = namespace(ok=(t_motions | count > 0 and lights | count > 0)) %}
+      {% for m in t_motions %}
+        {% set s = states[m] %}
+        {% if s is none or s.state != 'off'
+              or (now() - s.last_changed).total_seconds() < t_off_delay | int(0) %}
+          {% set ns.ok = false %}
+        {% endif %}
+      {% endfor %}
+      {% for l in lights %}
+        {% if (now() - states[l].last_updated).total_seconds() < t_off_delay | int(0) %}
+          {% set ns.ok = false %}
+        {% endif %}
+      {% endfor %}
+      {{ ns.ok }}
+    id: idle
+
+  - platform: template
+    value_template: >-
+      {% set lights = area_entities(t_area) | select('match', '^light\\.')
+                      | select('is_state', 'on') | list %}
+      {% set ns = namespace(ok=(t_motions | count > 0 and lights | count > 0)) %}
+      {% for m in t_motions %}
+        {% set s = states[m] %}
+        {% if s is none or s.state != 'off'
+              or (now() - s.last_changed).total_seconds() < t_off_delay | int(0) %}
+          {% set ns.ok = false %}
+        {% endif %}
+      {% endfor %}
+      {% for l in lights %}
+        {% if (now() - states[l].last_updated).total_seconds() < (t_manual_delay | int(0)) * 60 %}
+          {% set ns.ok = false %}
+        {% endif %}
+      {% endfor %}
+      {{ ns.ok }}
+    id: idle_manual
+
 variables:
   occupancy_sensor: !input occupancy_sensor
   area_id: !input target_area
@@ -215,15 +350,82 @@ variables:
   morning_on: !input morning_on
   sunrise_transition: !input sunrise_transition
   arrival_window: !input arrival_window
+  motions: !input motion_sensors
+  motion_off_delay: !input motion_off_delay
+  manual_off_delay: !input manual_off_delay
+  lux_sensors: !input lux_sensors
+  lux_threshold: !input lux_threshold
 
   from_mode: "{{ trigger.from_state.state if trigger.id == 'mode_change' else '' }}"
   to_mode: "{{ trigger.to_state.state if trigger.id == 'mode_change' else '' }}"
-  dark: "{{ is_state('sun.sun', 'below_horizon') }}"
   night_on: "{{ night_mode not in ['', none] and is_state(night_mode, 'on') }}"
+  has_motion: "{{ motions | count > 0 }}"
 
-  any_lights_on: >-
-    {% set lights = area_entities(area_id) | select('match', '^light\\.') | list %}
-    {{ (expand(lights) | selectattr('state','eq','on') | list | count) > 0 }}
+  area_lights: "{{ area_entities(area_id) | select('match', '^light\\.') | list }}"
+  any_lights_on: "{{ area_lights | select('is_state', 'on') | list | count > 0 }}"
+
+  # This automation's last run that got past the conditions. Light groups lose the parent
+  # context, so our own light changes are recognised by timing: within 20 s after that.
+  last_run: >-
+    {% set lt = this.attributes.get('last_triggered') if this is defined else none %}
+    {{ lt | string if lt else '' }}
+
+  # A light that is on and was changed within the manual off delay by someone else (remote, app)
+  manual_active: >-
+    {% set lt = as_datetime(last_run, none) if last_run else none %}
+    {% set ns = namespace(x=false) %}
+    {% for l in area_lights | select('is_state', 'on') %}
+      {% set s = states[l] %}
+      {% set ours = lt is not none and 0 <= (s.last_updated - lt).total_seconds() <= 20 %}
+      {% if not ours and (now() - s.last_updated).total_seconds() < manual_off_delay * 60 %}
+        {% set ns.x = true %}
+      {% endif %}
+    {% endfor %}
+    {{ ns.x }}
+
+  # Every motion sensor off for at least the off delay (unavailable = not quiet)
+  motion_quiet: >-
+    {% set ns = namespace(ok=has_motion) %}
+    {% for m in motions %}
+      {% set s = states[m] %}
+      {% if s is none or s.state != 'off'
+            or (now() - s.last_changed).total_seconds() < motion_off_delay %}
+        {% set ns.ok = false %}
+      {% endif %}
+    {% endfor %}
+    {{ ns.ok }}
+
+  # No light that is on changed within the off delay
+  lights_settled: >-
+    {% set ns = namespace(ok=true) %}
+    {% for l in area_lights | select('is_state', 'on') %}
+      {% if (now() - states[l].last_updated).total_seconds() < motion_off_delay %}
+        {% set ns.ok = false %}
+      {% endif %}
+    {% endfor %}
+    {{ ns.ok }}
+
+  # We turned the room off within the last 5 minutes: a light sensor may still report the level
+  # from when the lights were on, so motion relights the room without asking it.
+  recently_auto_off: >-
+    {% set lt = as_datetime(last_run, none) if last_run else none %}
+    {% if lt is none or any_lights_on or area_lights | count == 0 %}
+      false
+    {% else %}
+      {% set ns = namespace(t=none) %}
+      {% for l in area_lights %}
+        {% set c = states[l].last_changed %}
+        {% if ns.t is none or c > ns.t %}{% set ns.t = c %}{% endif %}
+      {% endfor %}
+      {{ 0 <= (ns.t - lt).total_seconds() <= 20 and (now() - ns.t).total_seconds() < 300 }}
+    {% endif %}
+
+  lux_values: "{{ lux_sensors | map('states') | select('is_number') | map('float') | list }}"
+  # Sun down, any light sensor below the threshold, or we just turned the room off (motion only)
+  dark: >-
+    {{ is_state('sun.sun', 'below_horizon')
+       or (lux_values | count > 0 and lux_values | min < lux_threshold | float(0))
+       or (has_motion and recently_auto_off) }}
 
   anyone_home: "{{ is_state(occupancy_sensor, 'on') }}"
   # Empty, or occupied for less than the arrival window (the phone got home first)
@@ -272,19 +474,26 @@ variables:
 condition:
   - condition: template
     value_template: >-
-      {% if trigger.id == 'arrival' %}
-        {{ dark and not any_lights_on and not night_on }}
+      {% if trigger.id == 'motion_on' %}
+        {{ dark and not any_lights_on and not night_on
+           and states(global_mode_helper) != 'Natt' }}
+      {% elif trigger.id in ['motion_clear', 'idle'] %}
+        {{ any_lights_on and motion_quiet and lights_settled and not manual_active }}
+      {% elif trigger.id == 'idle_manual' %}
+        {{ any_lights_on and motion_quiet }}
+      {% elif trigger.id == 'arrival' %}
+        {{ not has_motion and dark and not any_lights_on and not night_on }}
       {% elif trigger.id == 'door' %}
         {{ dark and door_arrival and not any_lights_on and not night_on }}
       {% elif trigger.id == 'sunset' %}
-        {{ anyone_home and not any_lights_on and not night_on }}
+        {{ not has_motion and anyone_home and not any_lights_on and not night_on }}
       {% elif trigger.id == 'sunrise' %}
         {{ sunrise_off and any_lights_on }}
       {% elif trigger.id == 'mode_change' %}
         {# Never to Natt (the house's all-off handles night). Never to Morgon with
            morning_on off. Leaving Natt in the dark: always (people are up). Other mode changes
            in the dark: only if the room is off. #}
-        {{ anyone_home and dark and to_mode != 'Natt' and not night_on
+        {{ not has_motion and anyone_home and dark and to_mode != 'Natt' and not night_on
            and (morning_on or to_mode != 'Morgon')
            and (from_mode == 'Natt' or not any_lights_on) }}
       {% else %}
@@ -300,6 +509,15 @@ action:
         data:
           transition: "{{ sunrise_transition }}"
       - stop: "Turned off at sunrise"
+
+  - if: "{{ trigger.id in ['motion_clear', 'idle', 'idle_manual'] }}"
+    then:
+      - service: light.turn_off
+        target:
+          entity_id: "{{ lights_to_turn_off }}"
+        data:
+          transition: "{{ transition }}"
+      - stop: "Room empty"
 
   - service: input_select.select_option
     target:

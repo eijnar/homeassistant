@@ -36,7 +36,7 @@ as home. Never give a service account a device tracker.
 | *Lämna hemmet* | `huset_ar_besatt` on → off for 10 s → lock the front door; run `script.lampor` once there's no indoor activity (see below) |
 | *Komma hem* | `huset_ar_besatt` off → on while `sun.sun` is below the horizon → turn on `light.lampor_altanen_overhang` (transition 5 s). The hallway is left to the welcome lights. |
 | [*Sovrummet - Kvällsmys vid närvaro*](#bedroom-presence) | condition `huset_ar_besatt` on |
-| [Hallway welcome lights](blueprints/hallway_welcome_lights.md) | arrival = `huset_ar_besatt` off → on, or the front door unlocked/opened while it is off (or turned on < 5 min ago); sunset scene only if on |
+| [Hallway welcome lights](blueprints/hallway_welcome_lights.md) | front door unlocked/opened while `huset_ar_besatt` is off (or turned on < 5 min ago). Since v0.8.0 Hallen uppe runs on motion sensors, so arrival and sunset no longer light it, and motion doesn't ask `huset_ar_besatt`. |
 
 ## Indoor activity (safety net)
 
@@ -139,7 +139,7 @@ edit the scene in the scene editor and test it there. Automations only pick whic
 | Evening | *Kvällsbelysning*, at sunset (100 s fade-in) | every scene labelled **Kvällsbelysning**: `scene.kvallsbelysning_inne` (**mood lights only**: kitchen and bedroom window lamps, stairwell) and `scene.kvallsbelysning_ute` (facade, balcony and patio overhangs, 100 %) |
 | Night | *Lampor - Nattläge*, when `hemmalage` becomes Natt | [`script.lampor`](#all-off-scriptlampor) turns everything off, then every scene labelled **Nattbelysning**: `scene.nattbelysning` (stairwell, kitchen window lamps, dimmed) |
 | Morning | *Turn off lights at sunrise* | fades out the lights in both labels' scenes, see [Sunrise](#sunrise-automationturn_off_lights_at_sunrise) |
-| Hallway (Hallen uppe) | [Hallway welcome lights](blueprints/hallway_welcome_lights.md) | the hallway's labelled scenes (Dag, Morgon, Kväll, Natt), the same ones its Hue remote uses |
+| Hallway (Hallen uppe) | [Hallway welcome lights](blueprints/hallway_welcome_lights.md), on motion while dark (sun down or below 10 lx), off 3 min after the last motion | the hallway's labelled scenes (Dag, Morgon, Kväll, Natt), the same ones its Hue remote uses |
 | Rooms with a Hue remote | [Hue Remote V2](blueprints/hue_remote_v2.md) | the room's labelled scenes |
 | Bedroom (Sovrummet) | [*Sovrummet - Kvällsmys vid närvaro*](#bedroom-presence), on presence in Kväll and at Natt | `scene.kvallsmys`, `scene.sovrummet_godnatt` |
 | Bedroom ceiling (Sovrummet) | [*Sovrummet - Takknapp vid dörren*](#bedroom-ceiling-button), the button by the door | `scene.sovrummet_taklampa` (80 %), `scene.sovrummet_taklampa_natt` (30 %) |
@@ -314,7 +314,7 @@ becomes Natt, which is why it is only ever set by Nattläge:
 | *Lampor - Nattläge* | [`script.lampor`](#all-off-scriptlampor) (all off except Auto, Nattbelysning lights and guest rooms), then the scenes labelled Nattbelysning |
 | [*Sovrummet - Kvällsmys vid närvaro*](#bedroom-presence) | `scene.sovrummet_godnatt` |
 | *Luftrenaren* | air purifier to night speed (23 %); back to Auto when leaving Natt |
-| [Hallway welcome lights](blueprints/hallway_welcome_lights.md) | nothing: Hallen uppe stays off (turned off by `script.lampor`). When Natt ends it stays off too (*Light up in the morning* is off since v0.6.0), except Natt → Kväll before *Morgon från*. |
+| [Hallway welcome lights](blueprints/hallway_welcome_lights.md) | nothing: Hallen uppe stays off (turned off by `script.lampor`) and motion is ignored in Nattläge. When Natt ends it stays dark until someone walks through it (motion, since v0.8.0). |
 | Room lights, Hue remotes | Natt brightness / scenes |
 
 ### Sunrise (`automation.turn_off_lights_at_sunrise`)
@@ -341,7 +341,7 @@ light, add it to one of the labelled scenes.
 
 Consequences:
 - The **Hallen uppe ceiling** is not handled here: the [welcome lights](blueprints/hallway_welcome_lights.md)
-  turn it on while it's dark (not in the morning since v0.6.0, see below) and off at sunrise themselves.
+  turn it on at motion while it's dark and off when the hallway is empty (since v0.8.0).
 - **Auto rooms** are not turned off at sunrise as a fallback; [Room lights](blueprints/room_lights.md)'
   periodic check turns off a light its room automation missed.
 - The outdoor lights fade out over 15 min (the old *Utomhuslampor vid solnedgång* turned them off at
@@ -424,9 +424,9 @@ Limits (`max_hours` in `sensor.enhetshalsa`):
 
 | Motion sensor | Limit |
 |---|---|
-| Toaletten nere PIR, Hallen nere trappen / gillestugan PIRs, Sovrummet FP2 | 48 h |
+| Toaletten nere PIR, Hallen nere trappen / gillestugan PIRs, Hallen uppe PIR 1 / PIR 2 (`binary_sensor.hallen_uppe_hallen_uppe_pir_1_belaggning`, `binary_sensor.hallen_uppe_pir_2_belaggning`), Sovrummet FP2 | 48 h |
 | Tvättstugan mmWave (`binary_sensor.presence_sensor_1_presence`) | 96 h |
-| MYGGSPRAY (`binary_sensor.myggspray_wrlss_mtn_sensor_belaggning`), Pannrummet PIR | 7 days |
+| Pannrummet PIR | 7 days |
 | Serverrummet PIR | 14 days |
 
 - **A new motion sensor goes in two places:** the trigger list of `sensor.senaste_rorelse` and

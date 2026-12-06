@@ -1,11 +1,17 @@
-# Hallway welcome lights: lit while dark, someone is home and Nattläge is off
+# Hallway welcome lights: lit while dark and someone is there, Nattläge off
 
 File: [`blueprints/automations/hallway_welcome_lights.yaml`](../../blueprints/automations/hallway_welcome_lights.yaml)
-Current version: **v0.7.1**
+Current version: **v0.8.0**
 
-Keeps a room lit while it's dark, the house is occupied and Nattläge is off. Used for
-*Hallen uppe*: the main entrance and the critical path to every room, with no motion sensor.
-Evening scene from sunset or arrival (phones, or the front door being unlocked or opened), off in Nattläge (only the Nattbelysning lights stay on), off at
+Two ways to run it:
+
+- **With motion sensors** (Hallen uppe since v0.8.0): the room is lit only while someone is in
+  it and it's dark (sun down, or a light sensor below a threshold), never in Nattläge. See
+  [With motion sensors](#with-motion-sensors).
+- **Without motion sensors**: keeps the room lit while it's dark, the house is occupied and
+  Nattläge is off, as described below.
+
+Without motion sensors: evening scene from sunset or arrival (phones, or the front door being unlocked or opened), off in Nattläge (only the Nattbelysning lights stay on), off at
 sunrise. The Morgon scene when Nattläge ends in the dark is optional (*Light up in the morning*),
 and off for Hallen uppe: Nattläge can end from one phone's Focus while someone is still asleep,
 and the hallway light reaches the bedroom.
@@ -14,6 +20,9 @@ and the hallway light reaches the bedroom.
 access (residents and guests). People are managed there only, never in this automation.
 
 ## Behaviour
+
+This section describes the blueprint without motion sensors. With motion sensors, arrival, sunset
+and global mode changes no longer turn the room on; see [With motion sensors](#with-motion-sensors).
 
 All triggers except the front door require the house to be occupied (arrival makes it occupied).
 The front door counts while the house is still empty: the lock is usually unlocked before the
@@ -41,6 +50,38 @@ Only the transition from empty to occupied counts as an arrival, and the front d
 the house is empty or within the arrival window after it became occupied. If someone is already home, a
 later arrival doesn't trigger it: whoever is home manages the lights. Guests are treated like
 residents. Changes from `unknown`/`unavailable` (e.g. after an HA restart) are ignored.
+
+## With motion sensors
+
+Set *Motion sensors* and the room is lit only while someone is in it:
+
+| Trigger | Condition | Result |
+|---|---|---|
+| Any motion sensor `off` → `on` | **dark**, room off, Nattläge off, global mode not Natt | current mode's scene (same as the remote's On) |
+| Every motion sensor clear for the *Motion off delay* (180 s) | room on, no light changed within the off delay, **no manual change** within *Off delay after a manual change* | **off** |
+| Same, checked every minute | room on, motion clear for the off delay, no light changed within *Off delay after a manual change* (15 min) | **off** |
+| Front door unlocked or opened | as without motion sensors (dark, house empty or just occupied, room off, Nattläge off) | current mode's scene; motion takes over once someone is inside, and if nobody comes in the room turns off after the off delay |
+| House occupied, sunset, global mode changes | — | **nothing**: an empty room stays dark |
+| Sunrise | *Turn off at sunrise* on | off, as without motion sensors |
+
+- **Dark** means the sun is down, or any of the *Light sensors* reads below *Dark below* (10 lx).
+  The readings are only used while the room is off: once the lights are on they raise the
+  reading. Without light sensors (or none with a number), only the sun counts.
+- **Relighting**: for 5 minutes after this automation turned the room off, motion relights it
+  without asking the light sensors, which may still report the level from when the lights were
+  on (they report every few minutes).
+- **Manual change**: a light that is on and was changed by anything other than this automation
+  (a Hue remote, the app, a script), recognised by timing: our own changes come within 20 s after
+  this automation's last run (light groups lose the parent context, as in
+  [Room lights](room_lights.md)). After a manual change the room stays on until the lights have
+  been unchanged for the longer delay *and* there's been no motion for the off delay.
+- **Unavailable motion sensor**: counts as "not clear", so the room stays on rather than turning
+  off on someone. A dead battery shows up as a light that doesn't turn off (and on the *Enheter*
+  tab).
+- **No occupancy check for motion**: motion means someone is there, so the house occupied sensor
+  isn't asked (the phones may not have arrived yet). There's no robot vacuum in the house to
+  trigger the PIRs.
+- The automation runs in `queued` mode, so a motion event isn't dropped while a turn-off runs.
 
 ## Which scene is applied
 
@@ -73,18 +114,37 @@ If no scene matches, a warning is logged (logger `blueprints.hallway_welcome_lig
 | Front door lock | `lock`, optional | none | `lock.huvudentre` |
 | Front door contact | `binary_sensor` (door), optional | none | `binary_sensor.huvudentre_dorr` |
 | Arrival window | minutes (0–30) | 5 | 5 |
+| Motion sensors | `binary_sensor`, optional, several | none | `binary_sensor.hallen_uppe_hallen_uppe_pir_1_belaggning`, `binary_sensor.hallen_uppe_pir_2_belaggning`, `binary_sensor.sensor_hallen_nere_rorelsevakt_trappen_occupancy` (stairwell, sees the platform) |
+| Motion off delay | seconds (30–1800) | 180 | 180 |
+| Off delay after a manual change | minutes (1–240) | 15 | 15 |
+| Light sensors | `sensor` (illuminance), optional, several | none | `sensor.hallen_uppe_hallen_uppe_pir_1_belysningsstyrka`, `sensor.hallen_uppe_pir_2_belysningsstyrka` |
+| Dark below | lx | 10 | 10 |
 | Light up in the morning | boolean | on | **off** |
 | Sunset offset | `HH:MM:SS`, may be negative | `00:00:00` | `00:00:00` |
-| Turn off at sunrise | boolean | on | on |
+| Turn off at sunrise | boolean | on | **off** (motion turns it off; at sunrise it would turn off the lights on someone in a dark hallway) |
 | Sunrise offset | `HH:MM:SS`, may be negative | `00:00:00` | `00:00:00` |
 | Sunrise fade-out | seconds (0–1800) | 900 | 900 |
 | Scene transition | seconds | 2 | 2 |
 
 ## Setup for Hallen uppe
 
+- **Motion sensors** (Dec 2026): two IKEA MYGGSPRAY (Matter over Thread) PIRs. PIR 1 high on
+  the wall east of the living room arch, facing the front door, so it doesn't see through the
+  open kitchen and living room arches. PIR 2 in the corner where the bathroom wall meets the east
+  wall, facing northwest along the corridor, angled away from the kitchen arch at the far end.
+  Both look along the stairwell railings rather than over them, so they don't see into Hallen
+  nere. The stairwell PIR (Hallen nere, aimed at the platform) is included so the light comes on
+  before someone reaches the top of the stairs; it also belongs to *Rumsbelysning - Hallen nere*.
+- PIR 2's entities were renamed from the model name (`*_myggspray_wrlss_mtn_sensor_*`) to
+  `*.hallen_uppe_pir_2_*` on 6 Dec 2026; `sensor.senaste_rorelse` and `sensor.enhetshalsa`
+  (in `configuration.yaml`) track both PIRs with a 48 h limit, see
+  [device health](../presence-and-modes.md).
+- **Dark below 10 lx** is a starting value: with the hallway lights off at 11:00 on 6 Dec the
+  two PIRs read 3 and 1 lx. Adjust after a few dark afternoons.
+
 - The automation keeps its last **20 runs** (`trace: stored_traces: 20`, set in YAML next to
-  `use_blueprint`; the default is 5). Sunrise and mode changes otherwise push an evening's
-  arrival out of the trace list within a day.
+  `use_blueprint`; the default is 5). With motion sensors every motion event is a run (most stop
+  at the condition because the room is already on), so 20 runs cover minutes to hours.
 
 - `light.hallen_uppe_taklampor` is **not** in `scene.kvallsbelysning_inne`: this blueprint is the
   only automation turning the hallway on.
@@ -139,6 +199,9 @@ isn't also turned off by *Turn off lights at sunrise*.
 
 From **v0.5.0**: nothing to change.
 
+From **v0.7.x**: nothing changes until *Motion sensors* is set. For Hallen uppe, set *Motion
+sensors*, *Light sensors* and *Turn off at sunrise* off (see [Inputs](#inputs)).
+
 From **v0.6.0**: nothing to change; the front door inputs are empty by default (no door
 trigger). For Hallen uppe, set *Front door lock* and *Front door contact*.
 
@@ -146,6 +209,15 @@ From **v0.5.x**: nothing to change; *Light up in the morning* defaults to on (th
 Hallen uppe sets it off.
 
 ## Changelog
+
+- **v0.8.0**: Optional motion sensors. When set, the room is lit only while someone is in it:
+  motion applies the current mode's scene when it's dark (sun down, or a light sensor below
+  *Dark below*) outside Nattläge, and the room turns off when every sensor has been clear for the
+  off delay (180 s), or after a manual change once the lights have been unchanged for the longer
+  delay (15 min). Arrival, sunset and mode changes then no longer light the room; the front door
+  still does. New inputs *Motion sensors*, *Motion off delay*, *Off delay after a manual change*,
+  *Light sensors*, *Dark below*. "Dark" now also counts the light sensors when set. Mode `single`
+  → `queued`.
 
 - **v0.7.1**: Twilight picks Morgon/Kväll scenes from the global mode when it is Morgon or Kväll
   (the clock only otherwise), in sync with [Hue Remote V2](hue_remote_v2.md) v0.6.0. No visible
