@@ -117,7 +117,7 @@ If no scene matches, a warning is logged (logger `blueprints.hallway_welcome_lig
 | Motion sensors | `binary_sensor`, optional, several | none | `binary_sensor.hallen_uppe_hallen_uppe_pir_1_belaggning`, `binary_sensor.hallen_uppe_pir_2_belaggning`, `binary_sensor.sensor_hallen_nere_rorelsevakt_trappen_occupancy` (stairwell, sees the platform) |
 | Motion off delay | seconds (30–1800) | 180 | 180 |
 | Off delay after a manual change | minutes (1–240) | 15 | 15 |
-| Light sensors | `sensor` (illuminance), optional, several | none | `sensor.hallen_uppe_hallen_uppe_pir_1_belysningsstyrka`, `sensor.myggspray_wrlss_mtn_sensor_belysningsstyrka` (PIR 2) |
+| Light sensors | `sensor` (illuminance), optional, several | none | `sensor.hallen_uppe_hallen_uppe_pir_1_belysningsstyrka`, `sensor.hallen_uppe_pir_2_belysningsstyrka` |
 | Dark below | lx | 10 | 10 |
 | Light up in the morning | boolean | on | **off** |
 | Sunset offset | `HH:MM:SS`, may be negative | `00:00:00` | `00:00:00` |
@@ -135,6 +135,10 @@ If no scene matches, a warning is logged (logger `blueprints.hallway_welcome_lig
   Both look along the stairwell railings rather than over them, so they don't see into Hallen
   nere. The stairwell PIR (Hallen nere, aimed at the platform) is included so the light comes on
   before someone reaches the top of the stairs; it also belongs to *Rumsbelysning - Hallen nere*.
+- PIR 2's entities were renamed from the model name (`*_myggspray_wrlss_mtn_sensor_*`) to
+  `*.hallen_uppe_pir_2_*` on 6 Dec 2026; `sensor.senaste_rorelse` and `sensor.enhetshalsa`
+  (in `configuration.yaml`) track both PIRs with a 48 h limit, see
+  [device health](../presence-and-modes.md).
 - **Dark below 10 lx** is a starting value: with the hallway lights off at 11:00 on 6 Dec the
   two PIRs read 3 and 1 lx. Adjust after a few dark afternoons.
 

@@ -424,9 +424,9 @@ Limits (`max_hours` in `sensor.enhetshalsa`):
 
 | Motion sensor | Limit |
 |---|---|
-| Toaletten nere PIR, Hallen nere trappen / gillestugan PIRs, Sovrummet FP2 | 48 h |
+| Toaletten nere PIR, Hallen nere trappen / gillestugan PIRs, Hallen uppe PIR 1 / PIR 2 (`binary_sensor.hallen_uppe_hallen_uppe_pir_1_belaggning`, `binary_sensor.hallen_uppe_pir_2_belaggning`), Sovrummet FP2 | 48 h |
 | Tvättstugan mmWave (`binary_sensor.presence_sensor_1_presence`) | 96 h |
-| MYGGSPRAY (`binary_sensor.myggspray_wrlss_mtn_sensor_belaggning`), Pannrummet PIR | 7 days |
+| Pannrummet PIR | 7 days |
 | Serverrummet PIR | 14 days |
 
 - **A new motion sensor goes in two places:** the trigger list of `sensor.senaste_rorelse` and
