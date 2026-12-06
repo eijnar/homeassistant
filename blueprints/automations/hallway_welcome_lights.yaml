@@ -1,5 +1,5 @@
 blueprint:
-  name: "Hallway welcome lights - arrival, front door, sunset, morning, motion + sunrise off (Area + Labels) v0.8.0"
+  name: "Hallway welcome lights - arrival, front door, sunset, morning, motion + sunrise off (Area + Labels) v0.8.1"
   description: >
     Keeps a room (a critical path, e.g. the main hallway) lit while it's dark, the house is
     occupied and night mode is off. Occupancy comes from one sensor (residents + guests).
@@ -18,7 +18,8 @@ blueprint:
     With motion sensors set, the room is lit only while someone is in it: motion turns it on
     when it's dark (sun down, or a light sensor below the threshold) and night mode is off, and
     it turns off when every motion sensor has been clear for the off delay (longer after the
-    lights were changed by hand). Arrival, sunset and mode changes then no longer light it; the
+    lights were changed by hand). After the lights were turned off by hand, motion is ignored for
+    the manual off delay. Arrival, sunset and mode changes then no longer light it; the
     front door still does.
 
     Uses the same mode/variant scene logic as "Hue Remote V2": the room mode is reset to the
@@ -143,7 +144,8 @@ blueprint:
       name: "Off delay after a manual change"
       description: >
         After the lights were changed by something else (a remote, the app), they stay on until
-        they have been unchanged this long and there's been no motion for the off delay.
+        they have been unchanged this long and there's been no motion for the off delay. After
+        they were turned off that way, motion doesn't turn them on again for this long.
       default: 15
       selector:
         number:
@@ -405,20 +407,34 @@ variables:
     {% endfor %}
     {{ ns.ok }}
 
-  # We turned the room off within the last 5 minutes: a light sensor may still report the level
-  # from when the lights were on, so motion relights the room without asking it.
-  recently_auto_off: >-
-    {% set lt = as_datetime(last_run, none) if last_run else none %}
-    {% if lt is none or any_lights_on or area_lights | count == 0 %}
-      false
+  # The room is off: when the last light went off ('' while a light is on)
+  last_off: >-
+    {% if any_lights_on or area_lights | count == 0 %}
     {% else %}
       {% set ns = namespace(t=none) %}
       {% for l in area_lights %}
         {% set c = states[l].last_changed %}
         {% if ns.t is none or c > ns.t %}{% set ns.t = c %}{% endif %}
       {% endfor %}
-      {{ 0 <= (ns.t - lt).total_seconds() <= 20 and (now() - ns.t).total_seconds() < 300 }}
+      {{ ns.t.isoformat() }}
     {% endif %}
+  off_age: >-
+    {% set t = as_datetime(last_off, none) if last_off else none %}
+    {{ (now() - t).total_seconds() if t is not none else -1 }}
+  # This automation turned it off (within 20 s after its last run), as for manual_active
+  off_by_us: >-
+    {% set lt = as_datetime(last_run, none) if last_run else none %}
+    {% set t = as_datetime(last_off, none) if last_off else none %}
+    {{ lt is not none and t is not none and 0 <= (t - lt).total_seconds() <= 20 }}
+
+  # We turned the room off within the last 5 minutes: a light sensor may still report the level
+  # from when the lights were on, so motion relights the room without asking it.
+  recently_auto_off: "{{ off_by_us and 0 <= off_age | float < 300 }}"
+
+  # Someone else (remote, app, script) turned the room off within the manual off delay: motion
+  # leaves it off, so it doesn't fight the person who just switched it off.
+  manual_off_recent: >-
+    {{ has_motion and not off_by_us and 0 <= off_age | float < manual_off_delay * 60 }}
 
   lux_values: "{{ lux_sensors | map('states') | select('is_number') | map('float') | list }}"
   # Sun down, any light sensor below the threshold, or we just turned the room off (motion only)
@@ -475,7 +491,7 @@ condition:
   - condition: template
     value_template: >-
       {% if trigger.id == 'motion_on' %}
-        {{ dark and not any_lights_on and not night_on
+        {{ dark and not any_lights_on and not night_on and not manual_off_recent
            and states(global_mode_helper) != 'Natt' }}
       {% elif trigger.id in ['motion_clear', 'idle'] %}
         {{ any_lights_on and motion_quiet and lights_settled and not manual_active }}
