@@ -47,7 +47,9 @@ It sits next to the older dashboards, which are left untouched.
   | Dålig luft | bedroom eCO2 above 1000 ppm or PM2.5 above 25 µg/m³ |
 
   There is no "Tvätten är klar" tile yet: telling "just finished" from "HA restarted" needs a
-  helper set by an automation, best done together with a phone notification.
+  helper set by an automation. The phone notification exists
+  ([Appliance notifications](#appliance-notifications)); the tile is on the
+  [roadmap](roadmap.md).
 - **Huset**: three house-wide buttons, icon only and centred (the names scrolled on the phone).
   Bubble's `show_name: false` only hides the text and keeps the empty name box, which pushes the
   icon left, so the buttons' styles also hide `.bubble-name-container`:
@@ -304,6 +306,24 @@ entity ids.
   run in the week before the helper was made, so its limits are a first guess. Check its history
   after the first wash: if the helper drops to off during pauses in the program, lower the
   hysteresis or the limit.
+
+### Appliance notifications
+
+Automation *Hushåll - Tvätt och disk klar* (`automation.hushall_tvatt_och_disk_klar`, `mode:
+parallel`) sends "Tvätten är klar" / "Disken är klar" with "Programmet tog N min." when a run ends.
+
+- **When:** the helper goes from on to off and stays off for 3 min, after being on for more than
+  10 min. That skips the short off/on blips at the start of a program (2–30 s on 5 Dec 2026) and
+  restarts (`from: "on"` doesn't match a change via `unknown`). If HA restarts during a run and the
+  run ends less than 10 min later, the notification is skipped, because a restart re-stamps
+  `last_changed`.
+- **To whom:** every phone with the Home Assistant app whose own `device_tracker` is `home`, found
+  at run time (`integration_entities('mobile_app')`, computers skipped by device model `Mac…`).
+  The notify action is `notify.mobile_app_<device name slugified>`. No people or phones are listed
+  in the automation, so a new phone with the app is picked up automatically. If no phone is home,
+  nothing is sent.
+- A phone only counts as home if its app reports location (location access *Always*, background
+  refresh on).
 
 ## Theme
 
