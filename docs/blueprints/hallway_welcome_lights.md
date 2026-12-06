@@ -1,7 +1,7 @@
 # Hallway welcome lights: lit while dark and someone is there, Nattläge off
 
 File: [`blueprints/automations/hallway_welcome_lights.yaml`](../../blueprints/automations/hallway_welcome_lights.yaml)
-Current version: **v0.8.0**
+Current version: **v0.8.1**
 
 Two ways to run it:
 
@@ -57,7 +57,7 @@ Set *Motion sensors* and the room is lit only while someone is in it:
 
 | Trigger | Condition | Result |
 |---|---|---|
-| Any motion sensor `off` → `on` | **dark**, room off, Nattläge off, global mode not Natt | current mode's scene (same as the remote's On) |
+| Any motion sensor `off` → `on` | **dark**, room off, Nattläge off, global mode not Natt, **not turned off by hand** within *Off delay after a manual change* (15 min) | current mode's scene (same as the remote's On) |
 | Every motion sensor clear for the *Motion off delay* (180 s) | room on, no light changed within the off delay, **no manual change** within *Off delay after a manual change* | **off** |
 | Same, checked every minute | room on, motion clear for the off delay, no light changed within *Off delay after a manual change* (15 min) | **off** |
 | Front door unlocked or opened | as without motion sensors (dark, house empty or just occupied, room off, Nattläge off) | current mode's scene; motion takes over once someone is inside, and if nobody comes in the room turns off after the off delay |
@@ -75,6 +75,13 @@ Set *Motion sensors* and the room is lit only while someone is in it:
   this automation's last run (light groups lose the parent context, as in
   [Room lights](room_lights.md)). After a manual change the room stays on until the lights have
   been unchanged for the longer delay *and* there's been no motion for the off delay.
+- **Manual off** (v0.8.1): when the room was turned off by anything other than this automation
+  (the Hue remote, the app, `script.lampor`), motion doesn't turn it on again for *Off delay
+  after a manual change* (15 min). Before, someone switching the hallway off with the remote
+  while standing in it had it relit by the PIR within seconds (6 Dec 2026: twice, 2 and 5 s
+  after the remote's off). If they walk through again within the 15 minutes, the room stays
+  dark until the remote turns it on. Recognised by timing like a manual change, so a light that
+  comes back from `unavailable` as off (or an HA restart) also counts as a manual off.
 - **Unavailable motion sensor**: counts as "not clear", so the room stays on rather than turning
   off on someone. A dead battery shows up as a light that doesn't turn off (and on the *Enheter*
   tab).
@@ -212,6 +219,9 @@ isn't also turned off by *Turn off lights at sunrise*.
 
 From **v0.5.0**: nothing to change.
 
+From **v0.8.0**: nothing to change; a manual turn-off now pauses motion for *Off delay after a
+manual change*.
+
 From **v0.7.x**: nothing changes until *Motion sensors* is set. For Hallen uppe, set *Motion
 sensors*, *Light sensors* and *Turn off at sunrise* off (see [Inputs](#inputs)).
 
@@ -222,6 +232,10 @@ From **v0.5.x**: nothing to change; *Light up in the morning* defaults to on (th
 Hallen uppe sets it off.
 
 ## Changelog
+
+- **v0.8.1**: After the room was turned off by hand (remote, app, script), motion leaves it off
+  for *Off delay after a manual change* (15 min), so the PIR no longer relights it seconds after
+  someone switched it off.
 
 - **v0.8.0**: Optional motion sensors. When set, the room is lit only while someone is in it:
   motion applies the current mode's scene when it's dark (sun down, or a light sensor below
