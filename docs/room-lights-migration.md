@@ -53,8 +53,14 @@ Every room uses the same house-mode lines. They're repeated so each block can be
 
 ### 1. Toaletten nere
 
-Replaces *Toaletten nere Auto belysning*. The 300 s off delay covers sitting still; shorten it when
-the door sensor is installed (add it under `door_sensors` and the room becomes wasp-in-a-box).
+Replaces *Toaletten nere Auto belysning*. Door + motion (wasp-in-a-box) since 6 Dec 2026: the
+door sensor is the PARASOLL that used to be Serverrummet's. With the door closed and motion seen
+inside, the light stays on however still someone sits. `wasp_window: 60` (default 30 s) because
+someone on the toilet can easily sit still for 30 s after the PIR clears. With the door open, the
+300 s off delay applies.
+
+Until the door sensor has reported once (after pairing or a rename it is `unknown`), the room
+counts as "door closed" and the light only turns off when the door closes.
 
 ```yaml
 alias: Rumsbelysning - Toaletten nere
@@ -64,6 +70,9 @@ use_blueprint:
   input:
     lights:
       - light.lampa_toeletten_nere_taklampa
+    door_sensors:
+      - binary_sensor.sensor_toaletten_nere_dorrsensor_contact
+    wasp_window: 60
     motion_sensors:
       - binary_sensor.sensor_toaletten_nere_rorelsevakt_occupancy
     motion_off_delay: 300
@@ -261,6 +270,11 @@ Done: the two old automations and `timer.hallen_nere_manuell_paus` were deleted 
 Replaces *Serverrummet taklampa*. Set up door-only while the PIR
 (`binary_sensor.sensor_serverrummet_rorelsevakt_serverrack_occupancy`) is unavailable. When it
 works again, add it under `motion_sensors`.
+
+**Disabled since 6 Dec 2026:** its door sensor moved to Toaletten nere (renamed in Zigbee2MQTT,
+so HA renamed `binary_sensor.sensor_serverrummet_dorrsensor_dorren_contact` to
+`binary_sensor.sensor_toaletten_nere_dorrsensor_contact`). With a new door sensor, put its
+entity under `door_sensors` and enable the automation again.
 
 ```yaml
 alias: Rumsbelysning - Serverrummet
