@@ -1,7 +1,7 @@
 # Hallway welcome lights: lit while dark, someone is home and Nattläge is off
 
 File: [`blueprints/automations/hallway_welcome_lights.yaml`](../../blueprints/automations/hallway_welcome_lights.yaml)
-Current version: **v0.7.0**
+Current version: **v0.7.1**
 
 Keeps a room lit while it's dark, the house is occupied and Nattläge is off. Used for
 *Hallen uppe*: the main entrance and the critical path to every room, with no motion sensor.
@@ -50,8 +50,9 @@ result is exactly what pressing **On** on the room's remote would give:
 1. The room mode helper is set to the default from the global mode helper
    (`Dag`/`Natt` as-is, `Morgon`/`Kväll` → `Twilight`, anything else → `Dag`).
 2. The room variant helper is set to *Variant to apply* (default 1).
-3. The scene is the *n*-th `scene.*` in the area with the mode's label (Twilight uses `Morgon`
-   06:00–11:59, otherwise `Kväll`), applied with `scene.turn_on`.
+3. The scene is the *n*-th `scene.*` in the area with the mode's label (Twilight uses the global mode's
+   label when it is `Morgon` or `Kväll`, otherwise `Morgon` 06:00–11:59 and `Kväll` the rest of
+   the day), applied with `scene.turn_on`.
 
 Because the helpers are updated too, the remote continues from the same state afterwards: the
 Hue button cycles variants, and On turns the lights off.
@@ -145,6 +146,11 @@ From **v0.5.x**: nothing to change; *Light up in the morning* defaults to on (th
 Hallen uppe sets it off.
 
 ## Changelog
+
+- **v0.7.1**: Twilight picks Morgon/Kväll scenes from the global mode when it is Morgon or Kväll
+  (the clock only otherwise), in sync with [Hue Remote V2](hue_remote_v2.md) v0.6.0. No visible
+  change here: this blueprint only applies Twilight when the global mode is Morgon or Kväll, and
+  with *Morgon från* at 06:00 the clock gave the same label.
 
 - **v0.7.0**: Optional front door trigger: the lock being unlocked or the door contact opening
   counts as an arrival while it's dark and the house is empty or became occupied within the

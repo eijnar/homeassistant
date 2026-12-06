@@ -1,13 +1,17 @@
 blueprint:
-  name: "Hue Remote V2 - Mode/Variant (Z2M MQTT device triggers, Area + Labels) v0.5.0"
+  name: "Hue Remote V2 - Mode/Variant (Z2M MQTT device triggers, Area + Labels) v0.6.0"
   description: >
-    Uses MQTT device triggers discovered via Zigbee2MQTT (type: action, subtype: on_press/off_press/up_press/down_press).
-    - on_press: toggle (if lights on -> turn off + reset defaults; if off -> set defaults + apply scene)
-    - off_press: cycle variant (Hue button)
-    - up_press/down_press: change mode (no cycling) and reset variant to 1
-    Room modes are Dag/Twilight/Natt. Scenes are scene.* in the area labelled with the mode;
-    Twilight uses the Morgon label 06:00-11:59 and Kväll otherwise. Variant n = n-th scene by entity_id.
-    Default mode comes from a global input_select (e.g. input_select.hemmalage); Morgon/Kväll map to Twilight.
+    Philips Hue Dimmer Switch V2 via Zigbee2MQTT MQTT device triggers. Room modes Dag/Twilight/Natt;
+    each mode's scenes are the scene.* in the area with the mode's label (Twilight: Morgon/Kväll).
+    - On: toggle. Turning on uses the room's last mode and scene while the global mode hasn't
+      changed since they were chosen; otherwise the global mode (Morgon/Kväll -> Twilight) and
+      the default variant.
+    - Up/Down (short press): brighter/dimmer mode (Natt - Twilight - Dag, no wrap), variant 1.
+      While the lights are off: Up turns them on in Dag, Down in Natt.
+    - Up/Down (hold): brightness +/-10 % per hold event, lights that are on only.
+    - Hue: next scene (variant) in the current mode, while the lights are on.
+    Twilight uses the global mode's label when it is Morgon or Kväll, otherwise Morgon 06:00-11:59
+    and Kväll the rest of the day. The latest press wins (mode: restart).
   domain: automation
 
   input:
@@ -63,8 +67,14 @@ blueprint:
           step: 0.1
           mode: box
 
-mode: single
+# restart, not single: with slow lights (e.g. Matter over Thread while the mesh re-routes) a run
+# can take seconds, and single mode silently dropped presses made meanwhile.
+mode: restart
 
+# Up/Down use *_press_release (short press) and *_hold, so holding a button dims without also
+# stepping the mode (a hold sends *_press, *_hold..., *_hold_release; a short press sends
+# *_press, *_press_release). Z2M creates each MQTT device trigger the first time it sees that
+# action, so the very first hold after setup may be missed.
 trigger:
   - platform: device
     domain: mqtt
@@ -78,21 +88,35 @@ trigger:
     device_id: !input remote_device
     type: action
     subtype: off_press
-    id: off_press
+    id: hue_press
 
   - platform: device
     domain: mqtt
     device_id: !input remote_device
     type: action
-    subtype: up_press
-    id: up_press
+    subtype: up_press_release
+    id: up_short
 
   - platform: device
     domain: mqtt
     device_id: !input remote_device
     type: action
-    subtype: down_press
-    id: down_press
+    subtype: down_press_release
+    id: down_short
+
+  - platform: device
+    domain: mqtt
+    device_id: !input remote_device
+    type: action
+    subtype: up_hold
+    id: up_hold
+
+  - platform: device
+    domain: mqtt
+    device_id: !input remote_device
+    type: action
+    subtype: down_hold
+    id: down_hold
 
 variables:
   area_id: !input target_area
@@ -101,10 +125,23 @@ variables:
   global_mode_helper: !input global_mode_helper
   default_variant: !input default_variant
   transition: !input transition
+  modes: ["Natt", "Twilight", "Dag"]
 
   any_lights_on: >-
     {% set lights = area_entities(area_id) | select('match', '^light\\.') | list %}
     {{ (expand(lights) | selectattr('state','eq','on') | list | count) > 0 }}
+
+  # The area's outermost lights that are on: a light that is a member of another area light
+  # (HA group: entity_id, Z2M group: group_entities) is reached through that group, so each bulb
+  # gets one command.
+  outer_on: >-
+    {% set lights = area_entities(area_id) | select('match', '^light\\.') | list %}
+    {% set ns = namespace(members=[]) %}
+    {% for l in lights %}
+      {% set ns.members = ns.members + (state_attr(l, 'entity_id') or []) | list
+                                     + (state_attr(l, 'group_entities') or []) | list %}
+    {% endfor %}
+    {{ lights | reject('in', ns.members) | select('is_state', 'on') | list }}
 
   # Keep default_mode and scenes_by_mode in sync with hallway_welcome_lights.yaml.
   # Room modes are Dag / Twilight / Natt. Default comes from the global input_select,
@@ -120,9 +157,12 @@ variables:
     {% endif %}
 
   # Scenes per room mode: scene.* in the area carrying the mode's label, sorted by entity_id.
-  # There is no "Twilight" label: Twilight uses Morgon (06:00-11:59) or Kväll (otherwise).
+  # There is no "Twilight" label: Twilight uses the global mode's label when it is Morgon or
+  # Kväll, otherwise Morgon 06:00-11:59 and Kväll the rest of the day.
   scenes_by_mode: >-
-    {%- set twilight_label = 'Morgon' if 6 <= now().hour < 12 else 'Kväll' -%}
+    {%- set g = states(global_mode_helper) -%}
+    {%- set twilight_label = g if g in ['Morgon', 'Kväll']
+                             else ('Morgon' if 6 <= now().hour < 12 else 'Kväll') -%}
     {%- set ns = namespace(pairs=[]) -%}
     {%- for m in ['Dag', 'Twilight', 'Natt'] -%}
       {%- set lbl = twilight_label if m == 'Twilight' else m -%}
@@ -133,50 +173,89 @@ variables:
     {%- endfor -%}
     {{ dict(ns.pairs) }}
 
+  # The room's last choice (mode/variant helpers) still counts if it was made after the global
+  # mode last changed. 5 s margin: after an HA restart all helpers get the same timestamp, and
+  # then the global mode wins.
+  choice_current: >-
+    {% set g = states[global_mode_helper] %}
+    {% set m = states[mode_helper] %}
+    {% set v = states[variant_helper] %}
+    {{ g is not none and m is not none and v is not none
+       and (([m.last_changed, v.last_changed] | max) - g.last_changed).total_seconds() > 5 }}
+
 action:
-  # 1) Update the room's mode/variant helpers according to the button.
+  # 1) Per button: dim and stop, turn off and stop, or set the room's mode/variant helpers.
   - choose:
-      # on_press = TOGGLE
+      # Up/Down hold = brightness +/-10 % (Z2M sends a hold event about every 0.8 s while held)
+      - conditions: "{{ trigger.id in ['up_hold', 'down_hold'] }}"
+        sequence:
+          - if: "{{ outer_on | count > 0 }}"
+            then:
+              - service: light.turn_on
+                target:
+                  entity_id: "{{ outer_on }}"
+                data:
+                  brightness_step_pct: "{{ 10 if trigger.id == 'up_hold' else -10 }}"
+          - stop: "Dimmed"
+
+      # On while lit = turn off (the room's mode/variant are kept for the next On)
+      - conditions: "{{ trigger.id == 'on_press' and any_lights_on }}"
+        sequence:
+          - service: light.turn_off
+            target:
+              # Fallback to every area light, in case no outermost light reports on
+              entity_id: >-
+                {{ outer_on if outer_on | count > 0
+                   else area_entities(area_id) | select('match', '^light\\.') | list }}
+          - stop: "Turned off"
+
+      # On while dark = last choice if still current, else the global default
       - conditions: "{{ trigger.id == 'on_press' }}"
         sequence:
-          - if: "{{ any_lights_on }}"
-            then:
-              - service: light.turn_off
-                target:
-                  area_id: "{{ area_id }}"
           - service: input_select.select_option
             target:
               entity_id: "{{ mode_helper }}"
             data:
-              option: "{{ default_mode }}"
+              option: >-
+                {{ states(mode_helper) if choice_current and states(mode_helper) in modes
+                   else default_mode }}
           - service: input_number.set_value
             target:
               entity_id: "{{ variant_helper }}"
             data:
-              value: "{{ default_variant }}"
+              value: >-
+                {{ states(variant_helper) | int(default_variant) if choice_current
+                   else default_variant }}
 
-      # off_press = Hue button = next variant (wraps)
-      - conditions: "{{ trigger.id == 'off_press' }}"
+      # Hue button = next variant in the current mode (wraps); nothing while the lights are off
+      - conditions: "{{ trigger.id == 'hue_press' }}"
         sequence:
+          - if: "{{ not any_lights_on }}"
+            then:
+              - stop: "Lights off"
           - variables:
               maxv: "{{ scenes_by_mode.get(states(mode_helper), []) | count }}"
               v: "{{ states(variant_helper) | int(1) }}"
-              next_v: "{{ 1 if maxv < 1 else ((v % maxv) + 1) }}"
           - service: input_number.set_value
             target:
               entity_id: "{{ variant_helper }}"
             data:
-              value: "{{ next_v }}"
+              value: "{{ 1 if maxv < 1 else ((v % maxv) + 1) }}"
 
-      # up_press / down_press = brighter / dimmer mode (no wrap) + variant 1
-      - conditions: "{{ trigger.id in ['up_press', 'down_press'] }}"
+      # Up/Down short press = brighter / dimmer mode (no wrap) + variant 1;
+      # from dark: Up = Dag, Down = Natt
+      - conditions: "{{ trigger.id in ['up_short', 'down_short'] }}"
         sequence:
           - variables:
-              order: ["Natt", "Twilight", "Dag"]
               cur: "{{ states(mode_helper) }}"
-              idx: "{{ order.index(cur) if cur in order else 0 }}"
-              step: "{{ 1 if trigger.id == 'up_press' else -1 }}"
-              new_mode: "{{ order[[[idx + step, 0] | max, (order | length) - 1] | min] }}"
+              idx: "{{ modes.index(cur) if cur in modes else modes.index(default_mode) }}"
+              new_mode: >-
+                {% if not any_lights_on %}
+                  {{ 'Dag' if trigger.id == 'up_short' else 'Natt' }}
+                {% else %}
+                  {% set step = 1 if trigger.id == 'up_short' else -1 %}
+                  {{ modes[[[idx + step, 0] | max, (modes | length) - 1] | min] }}
+                {% endif %}
           - service: input_select.select_option
             target:
               entity_id: "{{ mode_helper }}"
@@ -188,13 +267,7 @@ action:
             data:
               value: 1
 
-  # 2) Apply the scene: on_press only when it turned the room on; other buttons only
-  #    when the lights were already on.
-  - condition: template
-    value_template: >-
-      {{ (trigger.id == 'on_press' and not any_lights_on)
-         or (trigger.id != 'on_press' and any_lights_on) }}
-
+  # 2) Apply the scene for the room's mode/variant helpers.
   - variables:
       scenes: "{{ scenes_by_mode.get(states(mode_helper), []) }}"
       variant: "{{ states(variant_helper) | int(1) }}"

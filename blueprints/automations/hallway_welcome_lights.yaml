@@ -1,5 +1,5 @@
 blueprint:
-  name: "Hallway welcome lights - arrival, front door, sunset, morning + sunrise off (Area + Labels) v0.7.0"
+  name: "Hallway welcome lights - arrival, front door, sunset, morning + sunrise off (Area + Labels) v0.7.1"
   description: >
     Keeps a room (a critical path, e.g. the main hallway) lit while it's dark, the house is
     occupied and night mode is off. Occupancy comes from one sensor (residents + guests).
@@ -256,7 +256,9 @@ variables:
 
   # Keep in sync with hue_remote_v2.yaml
   scenes_by_mode: >-
-    {%- set twilight_label = 'Morgon' if 6 <= now().hour < 12 else 'Kväll' -%}
+    {%- set g = states(global_mode_helper) -%}
+    {%- set twilight_label = g if g in ['Morgon', 'Kväll']
+                             else ('Morgon' if 6 <= now().hour < 12 else 'Kväll') -%}
     {%- set ns = namespace(pairs=[]) -%}
     {%- for m in ['Dag', 'Twilight', 'Natt'] -%}
       {%- set lbl = twilight_label if m == 'Twilight' else m -%}
